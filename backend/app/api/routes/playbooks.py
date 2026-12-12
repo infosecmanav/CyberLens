@@ -16,16 +16,15 @@ from app.schemas.operations import (
 
 router = APIRouter(prefix="/playbooks", tags=["playbooks"])
 
+# Previously seeded workspaces can still have the retired playbook and its run history.
+_AVAILABLE_PLAYBOOKS = select(Playbook).where(
+    Playbook.is_active.is_(True), Playbook.slug != "detection-engineering-review"
+)
+
 
 @router.get("", response_model=list[PlaybookResponse])
 async def list_playbooks(session: DatabaseSession) -> list[Playbook]:
-    return list(
-        (
-            await session.scalars(
-                select(Playbook).where(Playbook.is_active.is_(True)).order_by(Playbook.name)
-            )
-        ).all()
-    )
+    return list((await session.scalars(_AVAILABLE_PLAYBOOKS.order_by(Playbook.name))).all())
 
 
 @router.post(
@@ -39,8 +38,8 @@ async def execute_playbook(
     session: DatabaseSession,
     user: AnalystUser,
 ) -> PlaybookExecution:
-    playbook = await session.get(Playbook, playbook_id)
-    if playbook is None or not playbook.is_active:
+    playbook = await session.scalar(_AVAILABLE_PLAYBOOKS.where(Playbook.id == playbook_id))
+    if playbook is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Playbook not found")
     if payload.case_id and await session.get(Case, payload.case_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Case not found")

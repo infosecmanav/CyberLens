@@ -1,6 +1,6 @@
 # Wave 8 report — detection engineering
 
-Status: complete
+This report describes the original release. The current branch removes this workspace and its API.
 
 ThreatLens stores Sigma, Splunk SPL, and Microsoft Sentinel KQL candidates with behavior hypotheses, ATT&CK mappings, telemetry requirements, field assumptions, supporting evidence, false positives, limitations, and validation history.
 

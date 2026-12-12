@@ -10,7 +10,6 @@ import { Component, Input } from '@angular/core';
         @case ('intelligence') { <circle cx="12" cy="12" r="3"/><path d="M3.5 12s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6Z"/> }
         @case ('sources') { <path d="M5 5.5h14v13H5zM8 2.5h8M8 21.5h8"/><path d="M8 9h8M8 13h5"/> }
         @case ('graph') { <circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m7.3 10.9 8.4-3.8M7.3 13.1l8.4 3.8M18 8.5v7"/> }
-        @case ('detections') { <path d="M12 3 3.5 7v5c0 5.3 3.6 8.2 8.5 9 4.9-.8 8.5-3.7 8.5-9V7L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/> }
         @case ('cases') { <rect x="3.5" y="6" width="17" height="14" rx="2"/><path d="M8 6V4h8v2M3.5 11h17M10 11v2h4v-2"/> }
         @case ('playbooks') { <path d="M6 3.5h12v17H6zM9 3.5v17"/><path d="m12.5 9 3 2-3 2V9Z"/> }
         @case ('monitoring') { <path d="M3 12h4l2-5 4 10 2-5h6"/><circle cx="12" cy="12" r="9"/> }

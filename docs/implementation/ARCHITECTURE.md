@@ -17,14 +17,14 @@ FastAPI routes and RBAC
 PostgreSQL and Alembic
 ```
 
-FastAPI owns provider credentials, normalization, authorization, collection policy, budgets, and persistence. Provider secrets never reach Angular. The first registered user is an administrator; later users are analysts. Read routes expose current workspace state, while collection and operational mutations require an authenticated analyst. Production validation and approval resolution require an administrator.
+FastAPI owns provider credentials, normalization, authorization, collection policy, budgets, and persistence. Provider secrets never reach Angular. The first registered user is an administrator; later users are analysts. Read routes expose current workspace state, while collection and operational mutations require an authenticated analyst. Only an administrator can resolve approvals.
 
 ## Backend boundaries
 
 - `app/api`: versioned routes, request validation, RBAC dependencies, and response schemas.
 - `app/core`: environment settings and security primitives.
 - `app/db`: declarative metadata and async database lifecycle.
-- `app/models`: users, intelligence lineage, investigations, detections, cases, approvals, monitoring, and audit records.
+- `app/models`: users, intelligence lineage, investigations, cases, approvals, monitoring, and audit records.
 - `app/intelligence`: catalogue, normalization, connector contracts, capability routing, limits, caching, and explicit outcomes.
 - `app/investigations`: deterministic planning and idempotent step execution.
 - `app/correlation`: bounded graph traversal and transparent Jaccard similarity.
@@ -32,7 +32,7 @@ FastAPI owns provider credentials, normalization, authorization, collection poli
 
 ## Investigation flow
 
-Each investigation receives the same five ordered phases: planning, collection, enrichment, correlation, and assessment. Objective text is stored as untrusted analyst context; it cannot add tools or alter the planner. Runtime, request, entity, graph, pivot, report, and cost budgets are persisted with usage. A failed or exhausted step enters an explicit error or analyst-waiting state and can resume without repeating completed work.
+Each new investigation uses a four-step plan (`deterministic-v2`) covering collection, validation, correlation, and assessment. When resuming an older plan, the executor skips any unfinished detection-readiness step and preserves completed results. The planner treats objective text as untrusted context and keeps its steps fixed. Runtime, request, entity, graph, pivot, report, and cost budgets are persisted with usage. A failed or exhausted step enters an explicit error or analyst-waiting state and can resume without repeating completed work.
 
 Connector results become observations before an analyst or engine promotes them to evidence. Findings cite evidence. Assessments store source coverage, provenance-aware corroboration, temporal relevance, and analytical consistency separately instead of compressing them into an unexplained score. Cross-validation normalizes upstream references, collapses provider repetition into one provenance group, and evaluates support and conflict within explicit analytical dimensions before recording a persisted snapshot. Evidence in unrelated dimensions remains context and cannot inflate corroboration or negate a different claim. Similarity records shared factors and states that overlap does not prove attribution.
 
@@ -52,7 +52,7 @@ Version 1.5 adds the human decision boundary after collection. An authenticated 
 
 ## Operational controls
 
-Detection candidates require existing evidence and documented telemetry, false positives, assumptions, and limits. Cases and playbooks emit audit events. All task and playbook execution is dry-run. High-impact work enters `WAITING_APPROVAL`; only an administrator can resolve its approval record.
+Cases and playbooks emit audit events. The application seeds eight playbooks and excludes the retired detection review playbook from listing and execution on existing installations. Tasks and playbooks run as simulations. High-impact work enters `WAITING_APPROVAL` until an administrator resolves the request.
 
 Monitoring uses an in-process scheduler for a single-instance development deployment. Each run fingerprints current source-backed state. The first result creates a baseline, matching fingerprints create non-actionable duplicate records, and relationship changes create actionable records. A multi-instance deployment should move scheduling and rate-limit state to durable infrastructure.
 

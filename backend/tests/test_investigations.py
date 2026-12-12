@@ -1,7 +1,10 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.db.session import get_session_factory
 from app.intelligence.connectors.base import BaseIntelligenceConnector
 from app.intelligence.connectors.models import (
     ConnectorCapability,
@@ -11,6 +14,8 @@ from app.intelligence.connectors.models import (
     ConnectorResult,
     NormalizedObservation,
 )
+from app.models import Investigation, InvestigationStep
+from app.models.enums import InvestigationStatus, StepStatus
 
 
 class InvestigationEvidenceConnector(BaseIntelligenceConnector):
@@ -87,7 +92,8 @@ def test_investigation_lifecycle_evidence_and_decision_history(
 ) -> None:
     created = create_investigation(client, auth_headers)
     assert created["status"] == "PLANNING"
-    assert len(created["steps"]) == 5
+    assert created["planner_version"] == "deterministic-v2"
+    assert len(created["steps"]) == 4
 
     run = client.post(
         f"/api/v1/investigations/{created['id']}/run", headers=auth_headers
@@ -104,6 +110,8 @@ def test_investigation_lifecycle_evidence_and_decision_history(
         == "HEURISTIC_V3_DIMENSION_ALIGNED_UNCALIBRATED"
     )
     assert "threat_actor_attribution" in payload["assessments"][0]["confidence_dimensions"]
+    assert "detection_applicability" not in payload["assessments"][0]["confidence_dimensions"]
+    assert "detection_applicability" not in payload["findings"][0]["confidence_dimensions"]
 
     evidence = client.get(f"/api/v1/investigations/{created['id']}/evidence")
     assert evidence.status_code == 200
@@ -153,7 +161,7 @@ def test_cancel_resume_idempotency_and_similarity(
     rerun = client.post(
         f"/api/v1/investigations/{first['id']}/run", headers=auth_headers
     )
-    assert [step["attempts"] for step in rerun.json()["steps"]] == [1, 1, 1, 1, 1]
+    assert [step["attempts"] for step in rerun.json()["steps"]] == [1, 1, 1, 1]
     assert rerun.json()["steps"][0]["output_data"]["collection_job_id"] == (
         resumed.json()["steps"][0]["output_data"]["collection_job_id"]
     )
@@ -164,6 +172,67 @@ def test_cancel_resume_idempotency_and_similarity(
     match = next(item for item in similar.json() if item["investigation_id"] == first["id"])
     assert match["score"] == 1.0
     assert "does not establish attribution" in match["limitation"]
+
+
+@pytest.mark.parametrize("completed", [False, True])
+def test_retired_step_in_persisted_v1_plan(
+    client: TestClient, auth_headers: dict[str, str], completed: bool
+) -> None:
+    created = create_investigation(client, auth_headers)
+    url = f"/api/v1/investigations/{created['id']}"
+    original = client.post(f"{url}/run", headers=auth_headers).json()
+    assert original["status"] == "COMPLETED"
+
+    async def restore_v1_plan() -> None:
+        async with get_session_factory()() as session:
+            investigation = await session.get(Investigation, UUID(original["id"]))
+            assert investigation is not None
+            investigation.planner_version = "deterministic-v1"
+            if not completed:
+                investigation.status = InvestigationStatus.WAITING_FOR_ANALYST
+                investigation.completed_at = None
+            session.add(
+                InvestigationStep(
+                    investigation_id=investigation.id,
+                    sequence=5,
+                    phase=InvestigationStatus.DETECTION_ANALYSIS,
+                    status=StepStatus.COMPLETED if completed else StepStatus.PENDING,
+                    title="Evaluate detection readiness",
+                    operational_reason="Legacy plan",
+                    idempotency_key="detection-readiness",
+                    attempts=int(completed),
+                    completed_at=investigation.completed_at,
+                    output_data={"eligible_for_draft": False} if completed else {},
+                )
+            )
+            await session.commit()
+
+    assert client.portal is not None
+    client.portal.call(restore_v1_plan)
+    action = "run" if completed else "resume"
+    response = client.post(f"{url}/{action}", headers=auth_headers)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "COMPLETED"
+    assert result["planner_version"] == "deterministic-v1"
+    assert result["steps"][:4] == original["steps"]
+    legacy = result["steps"][4]
+    assert legacy["completed_at"] is not None
+    if completed:
+        assert legacy["status"] == "COMPLETED"
+        assert legacy["output_data"] == {"eligible_for_draft": False}
+    else:
+        assert legacy["status"] == "SKIPPED"
+        assert legacy["attempts"] == 0
+        assert legacy["output_data"]["skipped"]
+        assert legacy["output_data"]["reason"]
+        assert "eligible_for_draft" not in legacy["output_data"]
+        skipped = [event for event in result["events"] if event["event_type"] == "STEP_SKIPPED"]
+        assert [event["details"]["step_id"] for event in skipped] == [legacy["id"]]
+
+    rerun = client.post(f"{url}/run", headers=auth_headers).json()
+    assert rerun["steps"] == result["steps"]
+    assert rerun["events"] == result["events"]
 
 
 def test_zero_api_budget_stops_for_analyst(
@@ -206,7 +275,6 @@ def test_untrusted_objective_cannot_change_deterministic_plan(
         "VALIDATING",
         "CORRELATING",
         "PRIORITIZING",
-        "DETECTION_ANALYSIS",
     ]
 
 

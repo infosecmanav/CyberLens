@@ -2,7 +2,7 @@
 
 ## Required checks
 
-- Backend pytest runs against an isolated SQLite database and covers health, authentication, RBAC, source inventory, connector routing, primary CTI, infrastructure, reputation, URL, NVD, CISA, Feodo, and OpenPhish fixtures, scheduled-feed authorization and idempotency, normalization, STIX 2.1 import contracts, partial imports, provenance, deduplication, reproducible pre-import filters, dimension-classified evidence promotion, durable batch history, issue and promotion filters, quarantined outcomes, investigation execution, provenance-aware cross-validation, shared-upstream collapse, same-dimension conflicts, cross-dimension separation, budget exhaustion, resume/idempotency, prompt-injection resistance, graph evidence, detection validation, approvals, dry runs, playbooks, monitoring baselines, duplicate suppression, and audit metrics.
+- Backend pytest runs against an isolated SQLite database and covers health, authentication, RBAC, source inventory, connector routing, primary CTI, infrastructure, reputation, URL, NVD, CISA, Feodo, and OpenPhish fixtures, scheduled-feed authorization and idempotency, normalization, STIX 2.1 import contracts, partial imports, provenance, deduplication, reproducible pre-import filters, dimension-classified evidence promotion, durable batch history, issue and promotion filters, quarantined outcomes, investigation execution, provenance-aware cross-validation, shared-upstream collapse, same-dimension conflicts, cross-dimension separation, budget exhaustion, resume/idempotency, prompt-injection resistance, graph evidence, removal of detection routes and metrics, approvals, dry runs, playbooks, monitoring baselines, duplicate suppression, and audit metrics.
 - Ruff and strict mypy validate every backend source module.
 - Alembic upgrades a real PostgreSQL database and `alembic check` verifies ORM/migration parity.
 - Angular tests use Vitest with jsdom. Shell tests cover route rendering, command-palette keyboard access, and theme changes; service tests cover persisted theme behavior and intelligence requests. The production build checks strict templates, TypeScript, styles, route chunks, and bundle budgets.
@@ -26,7 +26,7 @@ Evidence-promotion tests assert authentication, accepted-outcome eligibility, re
 
 ## Safety and integrity cases
 
-Tests assert that objective prompt-injection text cannot alter the deterministic plan; a zero request budget waits for an analyst; repeat runs reuse completed steps and collection jobs; high-impact tasks cannot execute before approval; completed actions remain dry-run; production detection validation requires recorded evidence; and graph output carries its attribution limitation.
+Tests verify that new investigations follow four fixed steps, a zero request budget waits for an analyst, and repeat runs reuse completed steps and collection jobs. Legacy investigations skip pending detection readiness checks and preserve completed ones. Additional checks cover the retired review playbook, approval requirements, simulated actions, and graph attribution limits.
 
 The current Starlette `TestClient` emits one upstream deprecation warning about its `httpx` compatibility layer. It does not change request behavior or runtime dependencies.
 

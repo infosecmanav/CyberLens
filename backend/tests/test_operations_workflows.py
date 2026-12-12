@@ -1,5 +1,8 @@
+from uuid import UUID
+
 from fastapi.testclient import TestClient
 
+from app.db.session import get_session_factory
 from app.intelligence.connectors.base import BaseIntelligenceConnector
 from app.intelligence.connectors.models import (
     ConnectorCapability,
@@ -8,6 +11,7 @@ from app.intelligence.connectors.models import (
     ConnectorRequest,
     ConnectorResult,
 )
+from app.models import Playbook
 
 
 class OfflineDomainConnector(BaseIntelligenceConnector):
@@ -48,8 +52,8 @@ def create_completed_investigation(
         "/api/v1/investigations",
         headers=headers,
         json={
-            "title": "Detection evidence review",
-            "objective": "Collect explicit evidence for a draft detection workflow.",
+            "title": "Domain evidence review",
+            "objective": "Review the evidence behind related domains.",
             "seed_value": "example.test",
             "source_ids": ["local-fixtures"],
             "include_demo": True,
@@ -60,7 +64,7 @@ def create_completed_investigation(
     ).json()
 
 
-def test_evidence_backed_graph_and_detection_validation(
+def test_evidence_backed_graph(
     client: TestClient, auth_headers: dict[str, str]
 ) -> None:
     investigation = create_completed_investigation(client, auth_headers)
@@ -90,51 +94,45 @@ def test_evidence_backed_graph_and_detection_validation(
     assert len(graph.json()["nodes"]) == 2
     assert graph.json()["edges"][0]["evidence_id"] == evidence["id"]
 
-    detection = client.post(
-        "/api/v1/detections",
-        headers=auth_headers,
-        json={
-            "title": "Demonstration DNS candidate",
-            "kind": "SIGMA",
-            "investigation_id": investigation["id"],
-            "finding_id": investigation["findings"][0]["id"],
-            "behavior_hypothesis": (
-                "A monitored host resolves a domain identified by reviewed evidence."
-            ),
-            "technique_ids": ["T1071.004"],
-            "required_telemetry": ["DNS query logs"],
-            "field_assumptions": {"query": "dns.question.name"},
-            "candidate_logic": "title: Demonstration only\nstatus: experimental",
-            "supporting_evidence_ids": [evidence["id"]],
-            "false_positives": ["Authorized testing"],
-            "limitations": ["Fixture-backed and not suitable for production"],
-        },
+
+def test_detection_workspace_is_absent(client: TestClient, auth_headers: dict[str, str]) -> None:
+    root = "/api/v1/detections"
+    schema = client.get("/api/openapi.json").json()
+    assert not any(path.startswith(root) for path in schema["paths"])
+    assert not any(name.startswith("Detection") for name in schema["components"]["schemas"])
+    assert client.get(root, headers=auth_headers).status_code == 404
+    assert client.post(root, json={}, headers=auth_headers).status_code == 404
+    assert client.get(f"{root}/coverage", headers=auth_headers).status_code == 404
+    metrics = client.get("/api/v1/operations/metrics")
+    assert metrics.status_code == 200
+    assert "detection_candidates" not in metrics.json()
+    assert "validated_detections" not in metrics.json()
+
+
+def test_retired_playbook_cannot_be_listed_or_run(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    async def seed_legacy_playbook() -> UUID:
+        async with get_session_factory()() as session:
+            playbook = Playbook(
+                slug="detection-engineering-review",
+                name="Detection engineering review",
+                description="Previously seeded playbook",
+                is_active=True,
+            )
+            session.add(playbook)
+            await session.commit()
+            return playbook.id
+
+    assert client.portal is not None
+    legacy_id = client.portal.call(seed_legacy_playbook)
+    playbooks = client.get("/api/v1/playbooks")
+    assert playbooks.status_code == 200
+    assert all(item["id"] != str(legacy_id) for item in playbooks.json())
+    run = client.post(
+        f"/api/v1/playbooks/{legacy_id}/executions", json={}, headers=auth_headers
     )
-    assert detection.status_code == 201
-    assert detection.json()["validation_status"] == "NEEDS_VALIDATION"
-    production_without_evidence = client.post(
-        f"/api/v1/detections/{detection.json()['id']}/validations",
-        headers=auth_headers,
-        json={
-            "status": "VALIDATED_IN_PRODUCTION",
-            "environment": "production",
-            "validation_evidence": {},
-            "notes": "No actual evidence exists for this attempted state.",
-        },
-    )
-    assert production_without_evidence.status_code == 422
-    validated = client.post(
-        f"/api/v1/detections/{detection.json()['id']}/validations",
-        headers=auth_headers,
-        json={
-            "status": "VALIDATED_IN_TEST",
-            "environment": "isolated-test",
-            "validation_evidence": {"matched_events": 1, "fixture": True},
-            "notes": "Validated only against an isolated fixture event.",
-        },
-    )
-    assert validated.status_code == 200
-    assert validated.json()["validation_status"] == "VALIDATED_IN_TEST"
+    assert run.status_code == 404
 
 
 def test_case_approval_playbook_and_dry_run_controls(
@@ -182,7 +180,7 @@ def test_case_approval_playbook_and_dry_run_controls(
 
     playbooks = client.get("/api/v1/playbooks")
     assert playbooks.status_code == 200
-    assert len(playbooks.json()) == 9
+    assert len(playbooks.json()) == 8
     execution = client.post(
         f"/api/v1/playbooks/{playbooks.json()[0]['id']}/executions",
         headers=auth_headers,

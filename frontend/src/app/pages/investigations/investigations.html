@@ -59,7 +59,6 @@
           @if (activeTab() === 'timeline') { <div class="step-list">@for (event of item.events || []; track event['id']) { <article><i class="done"></i><div><span>{{ event['event_type'] }}</span><strong>{{ event['message'] }}</strong></div></article> }</div> }
           @if (activeTab() === 'ATT&CK') { <div class="empty-workspace">ATT&CK mappings appear only when supported by behavioral evidence. None are inferred from reputation alone.</div> }
           @if (activeTab() === 'similar') { @for (match of similar(); track match.investigation_id) { <article class="finding"><span>Similarity {{ match.score }}</span><h3>{{ match.shared_factors.join(', ') }}</h3><small>{{ match.limitation }}</small></article> } @empty { <div class="empty-workspace">No investigation shares a persisted entity. Similarity is contextual and never proves attribution.</div> } }
-          @if (activeTab() === 'detections') { <div class="empty-workspace">Detection candidates require supporting evidence and documented telemetry. <a routerLink="/detections">Review candidates →</a></div> }
           @if (activeTab() === 'actions') { <div class="empty-workspace">Operational actions are managed through cases. High-impact actions require approval and remain dry-run. <a routerLink="/cases">Open cases →</a></div> }
         </div>
       } @else { <div class="empty-workspace">Select an investigation to open its workspace.</div> }

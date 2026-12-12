@@ -26,7 +26,6 @@ export class App {
     { path: '/intelligence', label: 'Intelligence', icon: 'intelligence', description: 'Look up and normalize entities' },
     { path: '/sources', label: 'Sources', icon: 'sources', description: 'Provider health, access, and capabilities' },
     { path: '/graph', label: 'Threat graph', icon: 'graph', description: 'Explore bounded entity relationships' },
-    { path: '/detections', label: 'Detections', icon: 'detections', description: 'Candidate rules and validation coverage' },
     { path: '/cases', label: 'Cases', icon: 'cases', description: 'Analyst tasks, owners, and approvals' },
     { path: '/playbooks', label: 'Playbooks', icon: 'playbooks', description: 'Controlled response procedures' },
     { path: '/monitoring', label: 'Monitoring', icon: 'monitoring', description: 'Objectives and material changes' },

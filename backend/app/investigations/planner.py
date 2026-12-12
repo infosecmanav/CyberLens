@@ -41,12 +41,6 @@ PLAN: tuple[tuple[InvestigationStatus, str, str, str], ...] = (
         "Keep confidence dimensions separate and record limitations before assigning a verdict.",
         "assess",
     ),
-    (
-        InvestigationStatus.DETECTION_ANALYSIS,
-        "Evaluate detection readiness",
-        "Identify whether evidence and telemetry assumptions are sufficient for a draft candidate.",
-        "detection-readiness",
-    ),
 )
 
 

@@ -60,7 +60,7 @@ class Investigation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     budgets: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     budget_usage: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     input_context: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    planner_version: Mapped[str] = mapped_column(String(40), default="deterministic-v1")
+    planner_version: Mapped[str] = mapped_column(String(40), default="deterministic-v2")
     error: Mapped[str | None] = mapped_column(Text)
 
 
@@ -197,6 +197,7 @@ class AnalystDecision(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+# Keep historical tables in Alembic metadata so schema checks preserve existing records.
 class DetectionCandidate(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "detection_candidates"
 

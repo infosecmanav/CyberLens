@@ -7,8 +7,6 @@ from app.models.enums import (
     ApprovalStatus,
     CasePriority,
     CaseStatus,
-    DetectionKind,
-    DetectionValidationStatus,
     EvidenceDimension,
     IntelligenceChangeType,
     InvestigationStatus,
@@ -208,57 +206,6 @@ class SimilarityResponse(BaseModel):
     limitation: str
 
 
-class DetectionCreate(BaseModel):
-    title: str = Field(min_length=3, max_length=240)
-    kind: DetectionKind
-    investigation_id: UUID | None = None
-    finding_id: UUID | None = None
-    behavior_hypothesis: str = Field(min_length=10, max_length=4000)
-    technique_ids: list[str] = Field(default_factory=list, max_length=30)
-    required_telemetry: list[str] = Field(min_length=1, max_length=30)
-    field_assumptions: dict[str, object] = Field(default_factory=dict)
-    candidate_logic: str = Field(min_length=3, max_length=20000)
-    supporting_evidence_ids: list[UUID] = Field(min_length=1, max_length=100)
-    false_positives: list[str] = Field(min_length=1, max_length=30)
-    limitations: list[str] = Field(min_length=1, max_length=30)
-
-
-class DetectionResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    investigation_id: UUID | None
-    finding_id: UUID | None
-    title: str
-    kind: DetectionKind
-    behavior_hypothesis: str
-    technique_ids: list[str]
-    required_telemetry: list[str]
-    field_assumptions: dict[str, object]
-    candidate_logic: str
-    supporting_evidence_ids: list[str]
-    false_positives: list[str]
-    limitations: list[str]
-    validation_status: DetectionValidationStatus
-    created_at: datetime
-
-
-class DetectionValidationCreate(BaseModel):
-    status: DetectionValidationStatus
-    environment: str = Field(min_length=2, max_length=80)
-    validation_evidence: dict[str, object] = Field(default_factory=dict)
-    notes: str = Field(min_length=5, max_length=4000)
-
-    @model_validator(mode="after")
-    def production_requires_evidence(self) -> "DetectionValidationCreate":
-        if (
-            self.status == DetectionValidationStatus.VALIDATED_IN_PRODUCTION
-            and not self.validation_evidence
-        ):
-            raise ValueError("Production validation requires recorded validation evidence")
-        return self
-
-
 class CaseCreate(BaseModel):
     title: str = Field(min_length=3, max_length=240)
     summary: str = Field(min_length=3, max_length=4000)
@@ -431,6 +378,4 @@ class OperationsMetrics(BaseModel):
     investigations_running: int
     open_cases: int
     actionable_changes: int
-    detection_candidates: int
-    validated_detections: int
     demonstration_records: int

@@ -259,14 +259,6 @@ def _dimensions(
             "level": "NOT_ASSESSED",
             "rationale": "No actor attribution is supported.",
         },
-        "detection_applicability": {
-            "level": "MEDIUM" if has_kev else "UNKNOWN",
-            "rationale": (
-                "Exploitation evidence warrants telemetry review."
-                if has_kev
-                else "Behavioral telemetry requirements are not established."
-            ),
-        },
         "independent_sources": {
             "level": str(corroborating_groups),
             "rationale": (
@@ -422,32 +414,6 @@ async def _assess(session: AsyncSession, investigation: Investigation) -> dict[s
     }
 
 
-async def _detection_readiness(
-    session: AsyncSession, investigation: Investigation
-) -> dict[str, Any]:
-    supporting = 0
-    if investigation.seed_entity_id is not None:
-        supporting = int(
-            await session.scalar(
-                select(Evidence)
-                .join(Observation, Observation.id == Evidence.observation_id)
-                .where(
-                    Observation.entity_id == investigation.seed_entity_id,
-                    Evidence.polarity == EvidencePolarity.SUPPORTS,
-                )
-                .with_only_columns(Evidence.id)
-            )
-            is not None
-        )
-    return {
-        "eligible_for_draft": supporting > 0,
-        "supporting_evidence_present": supporting > 0,
-        "note": (
-            "Any generated detection remains unvalidated until validation evidence is recorded."
-        ),
-    }
-
-
 async def reconcile_investigation_evidence(
     session: AsyncSession, investigation: Investigation
 ) -> dict[str, Any]:
@@ -500,10 +466,17 @@ async def run_investigation(
         "validate": lambda: _validate(session, investigation),
         "correlate": lambda: _correlate(session, investigation),
         "assess": lambda: _assess(session, investigation),
-        "detection-readiness": lambda: _detection_readiness(session, investigation),
     }
     for step in steps:
         if step.status in {StepStatus.COMPLETED, StepStatus.SKIPPED}:
+            continue
+        # Persisted v1 plans can still have an unfinished fifth step.
+        if step.idempotency_key == "detection-readiness":
+            reason = "Detection readiness was retired after planner version 1."
+            step.status = StepStatus.SKIPPED
+            step.completed_at = datetime.now(UTC)
+            step.output_data = {**step.output_data, "skipped": True, "reason": reason}
+            _event(session, investigation, "STEP_SKIPPED", reason, {"step_id": str(step.id)})
             continue
         runtime_budget = int(investigation.budgets.get("runtime_seconds", 60))
         if time.monotonic() - started >= runtime_budget:

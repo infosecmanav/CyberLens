@@ -37,15 +37,19 @@ describe('Dashboard', () => {
       investigations_running: 2,
       open_cases: 1,
       actionable_changes: 2,
-      detection_candidates: 4,
-      validated_detections: 2,
       demonstration_records: 0,
     });
     fixture.detectChanges();
 
     const values = [...fixture.nativeElement.querySelectorAll('.posture-ring strong')]
       .map((element: Element) => element.textContent?.trim());
-    expect(values).toEqual(['75', '50', '50']);
+    expect(values).toEqual(['75', '50']);
+    const cards = [...fixture.nativeElement.querySelectorAll('.metrics article div')]
+      .map((element: Element) => [
+        element.querySelector('span')?.textContent,
+        element.querySelector('strong')?.textContent,
+      ]);
+    expect(cards).toEqual([['Intelligence sources', '4'], ['Investigations', '4'], ['Open cases', '1']]);
     expect(fixture.nativeElement.querySelector('.hero-status span')?.textContent).toContain('LIVE');
   });
 

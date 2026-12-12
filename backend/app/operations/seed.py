@@ -51,12 +51,6 @@ DEFAULT_PLAYBOOKS: tuple[tuple[str, str, str, list[dict[str, object]]], ...] = (
         [{"name": "Parse untrusted report", "action": "REPORT_PARSE", "high_impact": False}],
     ),
     (
-        "detection-engineering-review",
-        "Detection engineering review",
-        "Review telemetry assumptions, candidate logic, false positives, and validation evidence.",
-        [{"name": "Review candidate", "action": "DETECTION_REVIEW", "high_impact": False}],
-    ),
-    (
         "sector-threat-monitoring",
         "Sector-specific threat monitoring",
         "Track a bounded objective and create tasks for material intelligence changes.",

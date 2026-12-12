@@ -5,7 +5,6 @@ from app.api.dependencies import AdminUser, DatabaseSession
 from app.models import (
     AuditEvent,
     Case,
-    DetectionCandidate,
     IntelligenceChange,
     Investigation,
     Observation,
@@ -13,7 +12,6 @@ from app.models import (
 )
 from app.models.enums import (
     CaseStatus,
-    DetectionValidationStatus,
     InvestigationStatus,
     SourceHealth,
 )
@@ -52,17 +50,6 @@ async def metrics(session: DatabaseSession) -> OperationsMetrics:
             IntelligenceChange.acknowledged_at.is_(None),
         )
     )
-    detection_candidates = await session.scalar(select(func.count(DetectionCandidate.id)))
-    validated_detections = await session.scalar(
-        select(func.count(DetectionCandidate.id)).where(
-            DetectionCandidate.validation_status.in_(
-                [
-                    DetectionValidationStatus.VALIDATED_IN_TEST,
-                    DetectionValidationStatus.VALIDATED_IN_PRODUCTION,
-                ]
-            )
-        )
-    )
     demonstration_records = await session.scalar(
         select(func.count(Observation.id)).where(
             Observation.observation_type == "DEMONSTRATION_ONLY"
@@ -75,8 +62,6 @@ async def metrics(session: DatabaseSession) -> OperationsMetrics:
         investigations_running=investigations_running or 0,
         open_cases=open_cases or 0,
         actionable_changes=actionable_changes or 0,
-        detection_candidates=detection_candidates or 0,
-        validated_detections=validated_detections or 0,
         demonstration_records=demonstration_records or 0,
     )
 

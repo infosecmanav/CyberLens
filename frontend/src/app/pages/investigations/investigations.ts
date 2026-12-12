@@ -33,7 +33,7 @@ export class Investigations {
     const value = this.selected()?.assessments?.[0]?.evidence_reconciliation;
     return value?.status ? value : null;
   });
-  protected readonly tabs = ['overview', 'findings', 'evidence', 'timeline', 'ATT&CK', 'similar', 'detections', 'actions'];
+  protected readonly tabs = ['overview', 'findings', 'evidence', 'timeline', 'ATT&CK', 'similar', 'actions'];
   protected readonly workflows = ['IOC_INVESTIGATION', 'IP_DOMAIN_INVESTIGATION', 'PHISHING_URL_INVESTIGATION', 'MALWARE_HASH_INVESTIGATION', 'CVE_INVESTIGATION', 'ALERT_INVESTIGATION', 'CAMPAIGN_INVESTIGATION', 'INDUSTRY_TIMEFRAME_INVESTIGATION'];
 
   constructor() { this.reload(); }

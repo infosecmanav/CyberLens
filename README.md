@@ -1,6 +1,8 @@
 # ThreatLens
 
-ThreatLens is an evidence-backed cyber-threat intelligence and investigation platform. Version 2.4 aligns provenance-aware cross-validation by analytical dimension across the complete provider and Phase 0–8 operational baseline.
+ThreatLens is an evidence-backed cyber-threat intelligence and investigation platform. Version 2.4 compares evidence by analytical dimension and tracks shared sources.
+
+This branch removes the Detections workspace and its API. New investigations end with an assessment. Earlier implementation reports describe the original release. Existing rule and validation records remain in the database, and older investigations can resume without running the retired readiness check.
 
 ## What works
 
@@ -10,15 +12,14 @@ ThreatLens is an evidence-backed cyber-threat intelligence and investigation pla
 - A verified CISA KEV lookup and scheduled-feed connector plus fixture-tested VirusTotal, OTX, ThreatFox, URLhaus, MalwareBazaar, MISP, CVE.org, NVD, OSV, and MITRE ATT&CK adapters.
 - Fixture-tested Shodan, Censys, GreyNoise, AbuseIPDB, RDAP, crt.sh, and passive-only urlscan.io adapters with explicit plan, quota, attribution, and interpretation limits.
 - Bounded Feodo Tracker and OpenPhish subscriptions with cache controls, malformed-record quarantine, canonical deduplication, and durable run ledgers.
-- Deterministic five-step investigation plans with request, runtime, entity, graph, report, and zero-cost budgets.
+- Four investigation steps cover collection, validation, correlation, and assessment. The planner tracks request and runtime budgets.
 - Resumable and idempotent investigation execution, immutable analyst decisions, evidence-backed findings, and separate confidence dimensions.
 - Provenance-aware evidence reconciliation that separates independent corroboration, shared upstream reporting, contextual observations, and conflicts without inventing probability scores.
 - Claim-aligned reconciliation that prevents evidence in unrelated analytical dimensions from being counted as corroboration or contradiction.
 - Bounded relationship graphs and contextual similarity with an explicit attribution limitation.
-- Evidence-gated Sigma, SPL, and KQL candidates with test and production validation states.
-- Cases, tasks, immutable audit events, nine seeded playbooks, approval gates, and dry-run-only response execution.
+- Cases, tasks, immutable audit events, eight seeded playbooks, approval gates, and dry-run-only response execution.
 - Scheduled monitoring objectives that distinguish baselines, duplicate results, and actionable material changes.
-- A responsive Angular workspace for every phase, including Cytoscape graph exploration.
+- A responsive Angular workspace with Cytoscape graph exploration.
 - A light/dark theme that follows the initial system preference, persists analyst choice, and keeps graph rendering theme-aware.
 - A `Ctrl/⌘ K` command palette and a security-console dashboard whose charts use observed API metrics rather than invented trends.
 - Authenticated manual STIX 2.1 bundle import for eight IoC types, with partial-result reporting, markings, confidence, provenance, audit events, and idempotent persistence.

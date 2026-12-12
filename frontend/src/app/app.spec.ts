@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -16,12 +17,20 @@ describe('App', () => {
   it('renders the ThreatLens brand and navigation', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.brand')?.textContent).toContain('ThreatLens');
-    expect(element.querySelectorAll('nav a').length).toBe(10);
+    const paths = ['/', '/investigations', '/intelligence', '/sources', '/graph', '/cases', '/playbooks', '/monitoring', '/settings'];
+    const links = Array.from(element.querySelectorAll('nav a'), (link) => link.getAttribute('href'));
+    expect(links).toEqual(paths);
+    expect(routes.filter((route) => route.path !== '**').map((route) => '/' + route.path).sort())
+      .toEqual([...paths].sort());
   });
   it('opens the command palette with the keyboard shortcut', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[role="dialog"]')).toBeTruthy();
+    const commands = Array.from(element.querySelectorAll('.command-results strong'), (label) => label.textContent);
+    const links = Array.from(element.querySelectorAll('nav a span'), (label) => label.textContent);
+    expect(commands).toEqual(links);
   });
   it('toggles dark mode from the top bar', () => {
     const button = fixture.nativeElement.querySelector('.theme-toggle') as HTMLButtonElement;

@@ -1,6 +1,6 @@
 # ThreatLens data model
 
-The schema preserves the path from source retrieval to analyst action. An entity is not an observation; an observation is not automatically evidence; evidence does not automatically establish a finding, detection, or attribution.
+The schema preserves the path from source retrieval to analyst action. Separate records distinguish entities, observations, evidence, findings, and analyst decisions.
 
 | Area | Models | Purpose |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ The schema preserves the path from source retrieval to analyst action. An entity
 | Correlation | `EntityRelationship`, `SimilarityScore` | Typed links with provenance and uncertainty; transparent shared-factor similarity |
 | Investigation | `Investigation`, `InvestigationEntity`, `InvestigationStep`, `InvestigationEvent` | Durable plans, roles, execution state, budgets, attempts, and timeline |
 | Analysis | `Finding`, `FindingEvidence`, `Assessment`, `AssessmentEvidence`, `AnalystDecision` | Dimension-classified evidence-backed claims, provenance-aware reconciliation, separate confidence dimensions, limitations, and immutable human verdict history |
-| Detection | `DetectionCandidate`, `DetectionValidation` | Evidence-linked rule drafts, telemetry assumptions, false positives, and environment-specific validation |
+| Historical records | `DetectionCandidate`, `DetectionValidation` | Retained for database compatibility. The Detections workspace and API have been removed. |
 | Operations | `Case`, `CaseTask`, `CaseEvidence`, `Playbook`, `PlaybookExecution`, `ApprovalRequest` | Owned work, seeded procedures, dry runs, and human approval gates |
 | Monitoring | `MonitoringObjective`, `MonitoringRun`, `IntelligenceChange` | Schedules, fingerprints, baseline/deduplication state, material changes, and acknowledgement |
 | Audit | `AuditEvent` | Append-only security and operational action records |

@@ -88,13 +88,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .empty-workspace { padding: 48px 24px; color: var(--muted); text-align: center; font-size: 11px; line-height: 1.6; }
 .workspace-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
 .workspace-card { padding: 18px; h2, h3 { margin: 6px 0; color: var(--text-soft); font-size: 13px; } p { margin: 5px 0; color: var(--muted); font-size: 10px; line-height: 1.5; } }
-.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; span { padding: 3px 6px; color: var(--accent-strong); background: var(--accent-soft); border-radius: 4px; font-size: 8px; } }
 
 /* Page components predate theme tokens. These scoped overrides keep every operational view legible in dark mode. */
 html[data-theme='dark'] body {
-  .page-heading h1, .detail-heading h2, .tab-content h3, .finding h3, .task-list h3, .change-list h3, .detection-list h3, .signed-in h2, .policy-list h2, .source-detail h2, td strong, .summary-grid strong, .timeline strong, .readiness-score strong, .panel > header h2 { color: var(--text) !important; }
-  .page-heading p, .detail-heading p, .finding p, .finding small, .task-list p, .task-list small, .change-list p, .change-list small, .detection-list p, .timeline p, .timeline time, .signed-in p, .policy-list span, .source-detail p, td, td small, table, .graph-panel footer, .edge-inspector small, .edge-inspector p { color: var(--muted) !important; }
-  .metrics article, .panel, .filters, .table-panel, .source-detail, .auth-tabs button.active, .finding, .detection-list article, .change-list article, .summary-grid article, .edge-inspector article { background: var(--surface) !important; border-color: var(--border) !important; box-shadow: 0 5px 20px var(--shadow) !important; }
+  .page-heading h1, .detail-heading h2, .tab-content h3, .finding h3, .task-list h3, .change-list h3, .signed-in h2, .policy-list h2, .source-detail h2, td strong, .summary-grid strong, .timeline strong, .readiness-score strong, .panel > header h2 { color: var(--text) !important; }
+  .page-heading p, .detail-heading p, .finding p, .finding small, .task-list p, .task-list small, .change-list p, .change-list small, .timeline p, .timeline time, .signed-in p, .policy-list span, .source-detail p, td, td small, table, .graph-panel footer, .edge-inspector small, .edge-inspector p { color: var(--muted) !important; }
+  .metrics article, .panel, .filters, .table-panel, .source-detail, .auth-tabs button.active, .finding, .change-list article, .summary-grid article, .edge-inspector article { background: var(--surface) !important; border-color: var(--border) !important; box-shadow: 0 5px 20px var(--shadow) !important; }
   .filters input, .filters select, .auth-card input, .decision-form input, .decision-form select, pre, th, .auth-tabs, .detail-grid article, .graph-canvas { color: var(--text-soft) !important; background: var(--surface-muted) !important; border-color: var(--border) !important; }
   td, th, .timeline > div, .task-list article, .workspace-tabs, .policy-list li { border-color: var(--border) !important; }
   .workspace-tabs button { color: var(--muted) !important; &.active { color: var(--accent) !important; border-color: var(--accent) !important; } }

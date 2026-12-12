@@ -348,25 +348,6 @@ def test_analyst_promotes_an_accepted_outcome_to_audited_evidence(
     assert unpromoted_history.status_code == 200
     assert unpromoted_history.json()["total"] == 0
 
-    detection = client.post(
-        "/api/v1/detections",
-        headers=auth_headers,
-        json={
-            "title": "Reviewed STIX indicator candidate",
-            "kind": "SIGMA",
-            "behavior_hypothesis": (
-                "A monitored host communicates with the reviewed STIX indicator."
-            ),
-            "required_telemetry": ["DNS and network connection logs"],
-            "candidate_logic": "title: Reviewed STIX indicator\nstatus: experimental",
-            "supporting_evidence_ids": [evidence["evidence_id"]],
-            "false_positives": ["Authorized security testing"],
-            "limitations": ["Requires local telemetry validation"],
-        },
-    )
-    assert detection.status_code == 201
-    assert detection.json()["supporting_evidence_ids"] == [evidence["evidence_id"]]
-
     repeated = client.post(
         f"/api/v1/intelligence/imports/{import_id}/objects/{accepted['id']}/promote",
         json=payload,

@@ -7,8 +7,6 @@ import {
   CaseRecord,
   CaseTask,
   ApprovalRequest,
-  Detection,
-  DetectionCoverage,
   Evidence,
   IntelligenceChange,
   Investigation,
@@ -37,11 +35,6 @@ export class OperationsService {
   evidence(id: string): Observable<Evidence[]> { return this.http.get<Evidence[]>(`/api/v1/investigations/${id}/evidence`); }
   graph(id: string): Observable<InvestigationGraph> { return this.http.get<InvestigationGraph>(`/api/v1/investigations/${id}/graph`); }
   similar(id: string): Observable<Similarity[]> { return this.http.get<Similarity[]>(`/api/v1/investigations/${id}/similar`); }
-
-  detections(): Observable<Detection[]> { return this.http.get<Detection[]>('/api/v1/detections'); }
-  createDetection(payload: Record<string, unknown>): Observable<Detection> { return this.http.post<Detection>('/api/v1/detections', payload); }
-  validateDetection(id: string, payload: Record<string, unknown>): Observable<Detection> { return this.http.post<Detection>(`/api/v1/detections/${id}/validations`, payload); }
-  detectionCoverage(): Observable<DetectionCoverage> { return this.http.get<DetectionCoverage>('/api/v1/detections/coverage'); }
 
   cases(): Observable<CaseRecord[]> { return this.http.get<CaseRecord[]>('/api/v1/cases'); }
   createCase(payload: Record<string, unknown>): Observable<CaseRecord> { return this.http.post<CaseRecord>('/api/v1/cases', payload); }

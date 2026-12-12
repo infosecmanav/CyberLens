@@ -11,7 +11,6 @@ from app import models as _models  # noqa: F401
 from app.api.routes import (
     auth,
     cases,
-    detections,
     enrichment,
     export,
     feeds,
@@ -166,7 +165,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(intelligence.router, prefix=active_settings.api_v1_prefix)
     application.include_router(investigations.router, prefix=active_settings.api_v1_prefix)
     application.include_router(graph.router, prefix=active_settings.api_v1_prefix)
-    application.include_router(detections.router, prefix=active_settings.api_v1_prefix)
     application.include_router(cases.router, prefix=active_settings.api_v1_prefix)
     application.include_router(playbooks.router, prefix=active_settings.api_v1_prefix)
     application.include_router(monitoring.router, prefix=active_settings.api_v1_prefix)
