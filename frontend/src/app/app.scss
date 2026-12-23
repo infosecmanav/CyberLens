@@ -26,3 +26,8 @@ main { min-height: 100vh; margin-left: 248px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 @media (max-width: 900px) { .sidebar { transform: translateX(-100%); &.sidebar-open { transform: translateX(0); } } main { margin-left: 0; } .menu-button { display: grid; } .scrim { position: fixed; inset: 0; z-index: 25; display: block; background: rgba(2,12,20,.58); border: 0; } }
 @media (max-width: 600px) { .topbar, .content { padding-right: 16px; padding-left: 16px; } .search-shell kbd { display: none; } .command-palette footer small { display: none; } }
+@media (max-width: 480px) {
+  .topbar { gap: 8px; }
+  .search-shell { min-width: 0; width: auto; }
+  .search-shell span { display: none; }
+}

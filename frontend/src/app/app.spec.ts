@@ -16,17 +16,18 @@ describe('App', () => {
   it('renders the TriageLens brand and navigation', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.brand')?.textContent).toContain('TriageLens');
-    expect(element.querySelectorAll('nav a').length).toBe(10);
+    expect(element.querySelectorAll('nav a').length).toBe(11);
   });
   it('opens the command palette with the keyboard shortcut', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeTruthy();
   });
-  it('toggles dark mode from the top bar', () => {
+  it('starts dark and toggles light mode from the top bar', () => {
     const button = fixture.nativeElement.querySelector('.theme-toggle') as HTMLButtonElement;
+    expect(document.documentElement.dataset['theme']).toBe('dark');
     button.click();
     fixture.detectChanges();
-    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(document.documentElement.dataset['theme']).toBe('light');
   });
 });

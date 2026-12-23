@@ -3,6 +3,7 @@ import { Dashboard } from './pages/dashboard/dashboard';
 
 export const routes: Routes = [
   { path: '', component: Dashboard, title: 'Overview · TriageLens' },
+  { path: 'triage', loadComponent: () => import('./pages/triage/triage').then(m => m.Triage), title: 'Incident triage · TriageLens' },
   { path: 'sources', loadComponent: () => import('./pages/sources/sources').then((module) => module.Sources), title: 'Sources · TriageLens' },
   { path: 'investigations', loadComponent: () => import('./pages/investigations/investigations').then((module) => module.Investigations), title: 'Investigations · TriageLens' },
   { path: 'intelligence', loadComponent: () => import('./pages/intelligence/intelligence').then((module) => module.Intelligence), title: 'Intelligence · TriageLens' },

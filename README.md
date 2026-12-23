@@ -4,6 +4,14 @@ TriageLens 2.0 is a threat intelligence and incident triage platform in developm
 
 The implementation reports retain their original iteration numbers. Existing PostgreSQL database and role names remain unchanged so local deployments can reuse their data.
 
+## Try incident triage
+
+Open **Incident triage** at `/triage`. Select the P3 phishing example or the P4 maintenance example to see simulated evidence, a rule-based recommendation and a suggested risk score. Choose an analyst decision and export JSON to keep the review. The decision has no external effect.
+
+Paste text or JSON to extract candidate indicators in the browser. Edits immediately discard the demo evidence and any decision. Custom input stays unscored until verified enrichment is available. The parser examines JSON string values, accepts up to 50,000 characters and does not visit extracted links. Filenames and version strings can resemble indicators. Check the results before sharing them.
+
+The review clears on navigation or reload. The export omits the original ticket but can include identifiers, email addresses and URL paths. Use synthetic data for demonstrations.
+
 ## What works
 
 - FastAPI, PostgreSQL, Alembic, JWT authentication, Argon2 password hashing, and analyst/admin roles.

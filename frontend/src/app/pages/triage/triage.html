@@ -1,0 +1,43 @@
+<header><div><small>WORKSPACE / INCIDENT TRIAGE</small><h1>Incident triage</h1></div>
+<span>Local only · No external lookups</span></header>
+<div class="layout">
+<section>
+<h2>Ticket or threat report</h2>
+<p>Paste plain text or JSON. Input stays in this tab and clears when you leave.</p>
+<textarea #source [value]="input" (input)="edit(source.value)" aria-label="Incident text or JSON" spellcheck="false" autocomplete="off" placeholder="Paste incident details here…"></textarea>
+<div class="actions">
+<button class="run" [disabled]="!input.trim()" (click)="run()">Analyze</button>
+<button (click)="edit('')">Clear</button><small>{{input.length}} / 50,000</small>
+</div>
+@if(error){<p role="alert">{{error}}</p>}
+<hr>
+<h2>Demo tickets</h2>
+<p>Load a simulated investigation in place of the current input.</p>
+<button class="sample" (click)="sample(true)">P3 · Account verification email →</button>
+<button class="sample" (click)="sample(false)">P4 · Scheduled maintenance →</button>
+</section>
+<section aria-live="polite">
+@if(result; as r){
+<small>{{r.simulated ? 'SIMULATED EVIDENCE' : 'EXTRACTION ONLY'}}</small>
+<header><h2>{{r.verdict}}</h2><strong [class.high]="r.score === 9">{{r.score === null ? 'Unscored' : r.score + ' / 10'}}</strong></header>
+<p>{{r.summary}}</p>
+<h2>Candidate indicators ({{r.rows.length}})</h2>
+<p>URL credentials, queries and fragments are omitted. Review paths and email addresses before sharing an export.</p>
+<div class="scroll"><table>
+<thead><tr><th>Type</th><th>Indicator</th><th>Count</th></tr></thead>
+<tbody>@for(row of r.rows; track $index){
+<tr><td>{{row.type}}</td><td><code>{{row.value.replaceAll('.', '[.]')}}</code></td><td>{{row.count}}</td></tr>
+} @empty {<tr><td colspan="3">No supported indicators found.</td></tr>}</tbody>
+</table></div>
+<h2>Analyst decision</h2>
+<p>Session only. No ticket will be modified.</p>
+<div class="actions">@for(action of ['Escalate','Investigate','False positive']; track action){
+<button [attr.aria-pressed]="decision === action" (click)="decision=action">{{action}}</button>
+}</div>
+<hr><div class="actions"><span>{{decision || 'Pending review'}}</span><button (click)="exportReview()">Export JSON</button></div>
+} @else {
+<h2>Investigation summary</h2>
+<p>Analyze your input to review extracted indicators, or choose a demo ticket to see a scored recommendation.</p>
+}
+</section>
+</div>

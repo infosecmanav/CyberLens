@@ -11,8 +11,7 @@ export class ThemeService {
 
   constructor(@Inject(DOCUMENT) private readonly document: Document) {
     const stored = this.readStoredTheme();
-    const prefersDark = this.document.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-    this.apply(stored ?? (prefersDark ? 'dark' : 'light'), false);
+    this.apply(stored ?? 'dark', false);
   }
 
   toggle(): void { this.apply(this.isDark() ? 'light' : 'dark'); }
