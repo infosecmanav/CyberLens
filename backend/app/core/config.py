@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     seed_source_catalog: bool = True
     seed_default_playbooks: bool = True
     monitoring_scheduler_enabled: bool = True
+    triage_live_enabled: bool = False
+    triage_domain_allowlist: str = ""
     monitoring_poll_seconds: int = Field(default=60, ge=10, le=3600)
     log_level: str = "INFO"
 

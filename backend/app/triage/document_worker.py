@@ -1,0 +1,69 @@
+"""One document per child. Only extract text, never render or resolve references."""
+
+import io
+import sys
+import zipfile
+
+from defusedxml import ElementTree  # type: ignore[import-untyped]
+from pypdf import PdfReader
+
+
+def read_docx(data: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        files = archive.infolist()
+        if len(files) > 512 or sum(f.file_size for f in files) > 24_000_000:
+            raise ValueError
+        if any(f.filename.lower().endswith("vbaproject.bin") for f in files):
+            raise ValueError
+        document = archive.getinfo("word/document.xml")
+        if document.file_size > 3_000_000:
+            raise ValueError
+        root = ElementTree.fromstring(archive.read(document), forbid_dtd=True)
+        ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        return "\n".join(
+            "".join(node.text or "" for node in paragraph.iter(ns + "t"))
+            for paragraph in root.iter(ns + "p")
+        )
+
+
+def read_pdf(data: bytes) -> str:
+    if not data.startswith(b"%PDF-"):
+        raise ValueError
+    pdf = PdfReader(io.BytesIO(data))
+    if pdf.is_encrypted or len(pdf.pages) > 80:
+        raise ValueError
+    pages = []
+    size = 0
+    for page in pdf.pages:
+        text = page.extract_text()
+        size += len(text)
+        if size > 50000:
+            raise ValueError
+        pages.append(text)
+    return "\n".join(pages)
+
+
+def restrict(event: str, args: tuple[object, ...]) -> None:
+    if event.startswith(("socket.", "subprocess.", "os.system", "os.exec")):
+        raise PermissionError
+
+
+if __name__ == "__main__":
+    if sys.platform.startswith("linux"):
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
+        resource.setrlimit(resource.RLIMIT_CPU, (6, 6))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    sys.addaudithook(restrict)
+    data = sys.stdin.buffer.read(4_000_001)
+    suffix = sys.argv[1]
+    if suffix == "pdf":
+        text = read_pdf(data)
+    elif suffix == "docx":
+        text = read_docx(data)
+    else:
+        text = data.decode("utf-8-sig")
+    if not text.strip() or len(text) > 50000 or "\x00" in text:
+        sys.exit(2)
+    sys.stdout.buffer.write(text.encode("utf-8"))

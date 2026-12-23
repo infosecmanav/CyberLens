@@ -25,6 +25,7 @@ from app.api.routes import (
     playbooks,
     sources,
     taxii,
+    triage,
 )
 from app.core.config import Settings, get_settings
 from app.db.session import (
@@ -66,6 +67,7 @@ from app.intelligence.seed import seed_source_catalog
 from app.intelligence.taxii import TaxiiClient, run_due_collections
 from app.operations.monitoring import run_due_objectives
 from app.operations.seed import seed_playbooks
+from app.triage.providers import BoundedTransport, PassiveProviders, guard
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +91,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timeout=httpx.Timeout(10.0),
             headers={"User-Agent": f"TriageLens/{active_settings.app_version}"},
         )
+        passive = httpx.AsyncClient(transport=BoundedTransport(), follow_redirects=False,
+            timeout=10, event_hooks={"request":[guard]}, headers={"Accept-Encoding":"identity"})
+        application.state.passive = PassiveProviders(passive)
         registry = ConnectorRegistry()
         registry.register(LocalFixtureConnector())
         registry.register(VirusTotalConnector(http_client))
@@ -140,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await scheduler
         await http_client.aclose()
+        await passive.aclose()
         await close_database()
 
     application = FastAPI(
@@ -159,6 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.include_router(triage.router, prefix=active_settings.api_v1_prefix)
     application.include_router(health.router, prefix=active_settings.api_v1_prefix)
     application.include_router(meta.router, prefix=active_settings.api_v1_prefix)
     application.include_router(auth.router, prefix=active_settings.api_v1_prefix)

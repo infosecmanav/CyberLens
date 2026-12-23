@@ -8,7 +8,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U threatlens -d threatlens"]
       interval: 5s
@@ -25,6 +25,15 @@ services:
       APP_SECRET_KEY: ${APP_SECRET_KEY:-development-only-change-me}
       DATABASE_URL: postgresql+asyncpg://threatlens:threatlens@db:5432/threatlens
       FRONTEND_URL: http://localhost:4200
+      TRIAGE_LIVE_ENABLED: ${TRIAGE_LIVE_ENABLED:-false}
+      TRIAGE_DOMAIN_ALLOWLIST: ${TRIAGE_DOMAIN_ALLOWLIST:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      GREYNOISE_API_KEY: ${GREYNOISE_API_KEY:-}
+      SHODAN_API_KEY: ${SHODAN_API_KEY:-}
+      ABUSECH_AUTH_KEY: ${ABUSECH_AUTH_KEY:-}
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
       SEED_SOURCE_CATALOG: "true"
       SSL_CERT_FILE: /run/secrets/proxy_ca
     secrets:
@@ -34,7 +43,7 @@ services:
     volumes:
       - ./backend:/app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test:
         [
@@ -61,7 +70,7 @@ services:
       - ./frontend:/app
       - frontend-node-modules:/app/node_modules
     ports:
-      - "4200:4200"
+      - "127.0.0.1:4200:4200"
     depends_on:
       backend:
         condition: service_healthy

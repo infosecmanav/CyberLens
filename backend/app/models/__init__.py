@@ -45,9 +45,12 @@ from app.models.operations import (
     PlaybookExecution,
     SimilarityScore,
 )
+from app.models.triage import ReviewEvent, Ticket
 from app.models.user import User
 
 __all__ = [
+    "ReviewEvent",
+    "Ticket",
     "AuditEvent",
     "CollectionJob",
     "Entity",

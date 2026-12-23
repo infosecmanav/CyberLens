@@ -2,6 +2,7 @@ from enum import StrEnum
 
 
 class UserRole(StrEnum):
+    HUNTER = "HUNTER"
     ADMIN = "ADMIN"
     ANALYST = "ANALYST"
     VIEWER = "VIEWER"
