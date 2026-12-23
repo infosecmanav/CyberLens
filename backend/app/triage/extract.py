@@ -3,12 +3,15 @@
 import ipaddress
 import json
 import re
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", re.I)
 TOKEN = re.compile(r"""https?://[^\s<>"'«»]+|[a-z0-9._%+@:-]+""", re.I | re.ASCII)
 CVE = re.compile(r"CVE-\d{4}-\d{4,12}", re.I)
+INDEX = json.loads(Path(__file__).with_name("enterprise.json").read_text(encoding="utf8"))
+EXPLICIT = re.compile(r"(?<![\w.])T[0-9]{4}(?:\.[0-9]{3})?(?!\w|\.\d)", re.I)
 TECHNIQUES = {
     "T1566.002": (
         "Initial Access",
@@ -122,6 +125,9 @@ def extract(original: str) -> dict[str, Any]:
         if key not in rows and len(rows) >= 250:
             raise ValueError("Over 250 distinct indicators. Split the report into sections.")
         row = rows.setdefault(key, dict(type=kind, value=value, count=0, lines=[], evidence=[]))
+        if kind in ("IPV4", "IPV6"):
+            bits = 24 if kind == "IPV4" else 48
+            row["network"] = str(ipaddress.ip_network(f"{value}/{bits}", strict=False))
         row["count"] += 1
         if line not in row["lines"] and len(row["lines"]) < 10:
             row["lines"].append(line)
@@ -130,9 +136,25 @@ def extract(original: str) -> dict[str, Any]:
         line = re.sub(r"(?i)\bhxxp(s?)(?:\[:\]|:)", r"http\1:", raw)
         line = re.sub(r"(?i)\[(?:\.|dot)\]|\(\.\)", ".", line)
         if not NEGATED.search(line):
+            for exact in EXPLICIT.finditer(line):
+                code = exact.group().upper()
+                if code in INDEX["techniques"]:
+                    label, tactics = INDEX["techniques"][code]
+                    techniques.setdefault(
+                        code,
+                        dict(
+                            code=code,
+                            tactic=" / ".join(tactics),
+                            name=label,
+                            stage="Reference",
+                            line=line_no,
+                            match=exact.group(),
+                            basis="Referenced",
+                            offset=exact.start(),
+                        ),
+                    )
             for code, (tactic, name, stage, pattern) in TECHNIQUES.items():
-                exact = re.search(rf"(?<![\w.]){re.escape(code)}(?!\w)", line, re.I)
-                match = exact or re.search(pattern, line, re.I)
+                match = re.search(pattern, line, re.I)
                 if match:
                     techniques.setdefault(
                         code,
@@ -143,7 +165,8 @@ def extract(original: str) -> dict[str, Any]:
                             stage=stage,
                             line=line_no,
                             match=match.group(),
-                            basis="Referenced" if exact else "Inferred",
+                            basis="Inferred",
+                            offset=match.start(),
                         ),
                     )
         previous = ""
@@ -187,4 +210,9 @@ def extract(original: str) -> dict[str, Any]:
                     if kind == "DOMAIN" and re.fullmatch(r"[^@]{1,64}@[^@]+", v):
                         add("EMAIL", v, line_no)
                     add(kind, host, line_no)
-    return dict(rows=list(rows.values()), links=links, techniques=list(techniques.values()))
+    return dict(
+        rows=list(rows.values()),
+        links=links,
+        attack_version=INDEX["version"],
+        techniques=sorted(techniques.values(), key=lambda item: (item["line"], item["offset"])),
+    )

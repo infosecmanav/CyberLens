@@ -1,7 +1,8 @@
+import { RouterLink } from '@angular/router';
 import { Component } from '@angular/core';
 import { assess, phishing, planned } from './analysis';
 
-@Component({templateUrl: './triage.html', styleUrl: './triage.scss'})
+@Component({imports:[RouterLink],templateUrl: './triage.html', styleUrl: './triage.scss'})
 export class Triage {
   input = '';
   demo = false;

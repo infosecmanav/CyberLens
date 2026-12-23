@@ -1,20 +1,11 @@
-<section class="command-hero">
-  <div class="hero-copy">
-    <div class="hero-status" [class.unavailable]="metricsError()"><i></i> ANALYST COMMAND CENTER
-      <span>@if (metrics()) { LIVE } @else if (metricsError()) { UNAVAILABLE } @else { CONNECTING }</span>
-    </div>
-    <h1>See the signal.<br /><em>Preserve the evidence.</em></h1>
-    <p>Coordinate collection, investigation, detection, and response from one provenance-aware workspace.</p>
-    <div class="hero-actions"><a class="primary-action" routerLink="/investigations">Start investigation <span>→</span></a><a class="text-action" routerLink="/monitoring">Review material changes</a></div>
+<header class="workspace-heading">
+  <div>
+    <div class="hero-status">OPERATIONS / <span>{{ metrics() ? 'LIVE' : metricsError() ? 'UNAVAILABLE' : 'CONNECTING' }}</span></div>
+    <h1>Platform overview</h1>
+    <p>Provider health, investigation runs and case activity. The incident queue has separate review metrics.</p>
   </div>
-  <div class="signal-map" role="img" [attr.aria-label]="metrics() ? metrics()!.actionable_changes + ' actionable intelligence changes' : 'Operational metrics unavailable'">
-    <div class="radar-grid"></div><div class="radar-sweep"></div>
-    <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit orbit-three"></span>
-    <i class="signal signal-one"></i><i class="signal signal-two"></i><i class="signal signal-three"></i><i class="signal signal-four"></i>
-    <div class="radar-core"><strong>{{ metrics()?.actionable_changes ?? '—' }}</strong><span>Actionable<br />changes</span></div>
-    <div class="radar-caption"><b>OBSERVED STATE</b><span>@if (metrics(); as current) { {{ current.investigations_running }} active investigations · {{ current.open_cases }} open cases } @else { Metrics unavailable }</span></div>
-  </div>
-</section>
+  <a class="secondary-button" routerLink="/">Open incident queue →</a>
+</header>
 
 <section class="metrics" aria-label="Current workspace metrics">
   <article class="cyan"><span class="metric-code">SRC</span><div><strong>{{ metrics()?.source_total ?? sources().length }}</strong><span>Intelligence sources</span></div><small>{{ metrics()?.sources_healthy ?? configured() }} currently healthy</small><i [style.width.%]="sourceHealth()"></i></article>

@@ -106,3 +106,13 @@ html[data-theme='dark'] body {
 
 @media (max-width: 900px) { .workspace-grid { grid-template-columns: 1fr; } .workspace-cards { grid-template-columns: repeat(2,1fr); } }
 @media (max-width: 600px) { .workspace-heading { align-items: flex-start; flex-direction: column; } .workspace-cards { grid-template-columns: 1fr; } }
+
+:root[data-theme='dark'] {
+  --canvas:#0e141c; --surface:#151e29; --surface-raised:#1c2735;
+  --surface-muted:#111923; --surface-hover:#1a2d43;
+  --text:#e6ebf2; --text-soft:#c4cfde; --muted:#94a7bd; --muted-strong:#a3b3c7;
+  --border:#283647; --border-strong:#36475d; --topbar:#101822;
+}
+@media print {
+  :root,:root[data-theme='dark'] {color-scheme:light;--canvas:white;--surface:white;--text:#111;--text-soft:#222;--muted-strong:#333}
+}

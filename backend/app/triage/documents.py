@@ -15,6 +15,10 @@ async def parse_document(request: Request, suffix: str) -> str:
         if len(data) + len(chunk) > 4_000_000:
             raise HTTPException(413, "File exceeds 4 MB.")
         data.extend(chunk)
+    return await parse_bytes(bytes(data), suffix)
+
+
+async def parse_bytes(data: bytes, suffix: str) -> str:
     async with _slots:
         worker = await asyncio.create_subprocess_exec(
             sys.executable,

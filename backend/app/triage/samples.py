@@ -1,4 +1,5 @@
 """Reserved synthetic indicators. These are never submitted for external lookups."""
+
 from typing import Literal, NamedTuple
 
 

@@ -3,6 +3,7 @@
 import io
 import sys
 import zipfile
+from html.parser import HTMLParser
 
 from defusedxml import ElementTree  # type: ignore[import-untyped]
 from pypdf import PdfReader
@@ -43,6 +44,29 @@ def read_pdf(data: bytes) -> str:
     return "\n".join(pages)
 
 
+class ArticleText(HTMLParser):
+    """Collect text without running scripts, resolving URLs or loading images."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.skip = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "noscript", "nav", "footer", "head", "iframe", "svg"}:
+            self.skip += 1
+        if tag in {"h1", "h2", "li", "p", "br", "tr"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript", "nav", "footer", "head", "iframe", "svg"}:
+            self.skip = max(0, self.skip - 1)
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip:
+            self.parts.append(data)
+
+
 def restrict(event: str, args: tuple[object, ...]) -> None:
     if event.startswith(("socket.", "subprocess.", "os.system", "os.exec")):
         raise PermissionError
@@ -58,7 +82,14 @@ if __name__ == "__main__":
     sys.addaudithook(restrict)
     data = sys.stdin.buffer.read(4_000_001)
     suffix = sys.argv[1]
-    if suffix == "pdf":
+    if suffix == "article":
+        parser = ArticleText()
+        parser.feed(data.decode("utf-8", errors="replace"))
+        parser.close()
+        text = "\n".join(
+            line.strip() for line in "".join(parser.parts).splitlines() if line.strip()
+        )
+    elif suffix == "pdf":
         text = read_pdf(data)
     elif suffix == "docx":
         text = read_docx(data)

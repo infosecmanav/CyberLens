@@ -2,7 +2,8 @@ import { Routes } from '@angular/router';
 import { Dashboard } from './pages/dashboard/dashboard';
 
 export const routes: Routes = [
-  { path: '', component: Dashboard, title: 'Overview · TriageLens' },
+  { path: '', loadComponent: () => import('./pages/desk/desk').then(m=>m.Desk), title: 'Incident triage · TriageLens' },
+  { path: 'operations', component: Dashboard, title: 'Overview · TriageLens' },
   { path: 'triage', loadComponent: () => import('./pages/triage/triage').then(m => m.Triage), title: 'Incident triage · TriageLens' },
   { path: 'sources', loadComponent: () => import('./pages/sources/sources').then((module) => module.Sources), title: 'Sources · TriageLens' },
   { path: 'investigations', loadComponent: () => import('./pages/investigations/investigations').then((module) => module.Investigations), title: 'Investigations · TriageLens' },

@@ -1,0 +1,72 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+button {
+  color: var(--text-soft);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 8px 11px;
+  cursor: pointer;
+}
+button[aria-pressed='true'],
+button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-color: #5799ec;
+}
+.viewport {
+  overflow: auto;
+  max-height: 620px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+svg {
+  display: block;
+  width: 100%;
+  min-width: 790px;
+  max-width: 1250px;
+  margin: auto;
+}
+text {
+  font: 11px sans-serif;
+  fill: var(--muted-strong);
+  text-anchor: middle;
+}
+.cap {
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.value {
+  fill: var(--text);
+  font: 11px monospace;
+}
+g {
+  cursor: pointer;
+}
+rect {
+  stroke: var(--border-strong);
+  fill: var(--surface-raised);
+}
+g:hover rect,
+g.selected rect,
+g:focus rect {
+  stroke: #67a9ff;
+  stroke-width: 2;
+}
+.edge {
+  stroke: #547ba8;
+  stroke-width: 1.5;
+  fill: none;
+}
+.edge.lit {
+  stroke: #87bfff;
+  stroke-width: 2.5;
+}
+strong {
+  overflow-wrap: anywhere;
+}

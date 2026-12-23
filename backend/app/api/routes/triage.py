@@ -10,16 +10,18 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.dependencies import AdminUser, CurrentUser, DatabaseSession
 from app.models import ReviewEvent, Ticket, User
 from app.models.enums import UserRole
 from app.operations import emit_audit
+from app.triage.articles import publisher, read_article
 from app.triage.documents import parse_document
 from app.triage.providers import eligible
 from app.triage.samples import SAMPLES
-from app.triage.scoring import analyze
+from app.triage.scoring import DEMO_SKILL, analyze
 
 router = APIRouter(prefix="/triage", tags=["incident triage"])
 Record = dict[str, Any]
@@ -46,6 +48,7 @@ class Decision(BaseModel):
 class Lookup(BaseModel):
     revision: int
     index: int = Field(ge=0)
+    additional: list[int] = Field(default_factory=list, max_length=4)
     confirmed: bool = False
 
 
@@ -71,7 +74,11 @@ def scope(user: User) -> ColumnElement[bool]:
 async def get_ticket(
     session: AsyncSession, user: User, key: UUID, revision: int | None = None
 ) -> Ticket:
-    ticket = await session.scalar(select(Ticket).where(Ticket.id == key, scope(user)))
+    ticket = await session.scalar(
+        select(Ticket)
+        .where(Ticket.id == key, scope(user))
+        .execution_options(populate_existing=True)
+    )
     if ticket is None:
         raise HTTPException(404, "Ticket not found")
     if revision is not None and ticket.revision != revision:
@@ -95,7 +102,16 @@ def compact(t: Ticket) -> Record:
         revision=t.revision,
         verdict=a["verdict"],
         score=a["score"],
-        indicators=[dict(type=r["type"], value=r["value"], score=r["score"]) for r in a["rows"]],
+        indicators=[
+            dict(
+                type=r["type"],
+                value=r["value"],
+                score=r["score"],
+                network=r.get("network"),
+                asn=r.get("asn"),
+            )
+            for r in a["rows"]
+        ],
         techniques=a["techniques"],
         links=a["links"],
     )
@@ -105,6 +121,7 @@ async def detail(session: AsyncSession, t: Ticket, user: User, request: Request)
     history = (
         await session.execute(
             select(ReviewEvent, User.display_name)
+            .options(defer(ReviewEvent.snapshot))
             .join(User, ReviewEvent.actor_id == User.id)
             .where(ReviewEvent.ticket_id == t.id)
             .order_by(ReviewEvent.revision.desc())
@@ -134,7 +151,7 @@ async def detail(session: AsyncSession, t: Ticket, user: User, request: Request)
                 note=e.note,
                 revision=e.revision,
                 created=e.created_at,
-                snapshot=e.snapshot is not None,
+                snapshot=e.action in {"Submitted", "Lookup", "Skill enabled", "Skill disabled"},
             )
             for e, name in history
         ],
@@ -182,7 +199,6 @@ async def add(
     user: User,
     payload: Intake,
     sample: str | None = None,
-    skill: bool = False,
 ) -> tuple[Ticket, bool]:
     if payload.shared and not member(user):
         raise HTTPException(403, "Workspace membership required")
@@ -198,7 +214,7 @@ async def add(
     if current:
         return current, True
     try:
-        assessment = analyze(payload.original, sample, skill)
+        assessment = analyze(payload.original, sample)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     ticket = Ticket(
@@ -216,6 +232,26 @@ async def add(
         raise HTTPException(409, "Concurrent submission. Reload the queue.") from None
     event(session, ticket, user, "Submitted", snapshot=True)
     return ticket, False
+
+
+class Article(BaseModel):
+    url: str = Field(min_length=12, max_length=500)
+
+
+@router.post("/article")
+async def article(
+    payload: Article, request: Request, user: CurrentUser, session: DatabaseSession
+) -> Record:
+    writable(user)
+    if not member(user) or not request.app.state.settings.triage_live_enabled:
+        raise HTTPException(403, "Public article import is disabled.")
+    host = publisher(payload.url)
+    text = await read_article(payload.url)
+    emit_audit(
+        session, actor_id=user.id, action="TRIAGE_ARTICLE", object_type="publisher", object_id=host
+    )
+    await commit(session)
+    return {"text": text, "publisher": host}
 
 
 @router.post("/documents/{suffix}")
@@ -362,10 +398,9 @@ async def lookup(
         raise HTTPException(403, "Live lookups require explicit authorization.")
     t = await get_ticket(session, user, key, payload.revision)
     data = deepcopy(t.assessment)
-    if (
-        t.mode == "Demo"
-        or payload.index >= len(data["rows"])
-        or not eligible(data["rows"][payload.index], settings)
+    indices = list(dict.fromkeys([payload.index, *payload.additional]))
+    if t.mode == "Demo" or any(
+        not 0 <= i < len(data["rows"]) or not eligible(data["rows"][i], settings) for i in indices
     ):
         raise HTTPException(403, "Indicator excluded from external lookups.")
     if t.decision not in {"Pending", "Investigate", "Escalate"}:
@@ -374,7 +409,7 @@ async def lookup(
         raise HTTPException(409, "Ticket investigation budget exhausted.")
     # Release the connection while awaiting providers. Recheck access and version afterwards.
     await session.commit()
-    assessment = await request.app.state.passive.enrich(data, payload.index)
+    assessment = await request.app.state.passive.enrich(data, indices)
     await session.refresh(user)
     if not user.is_active or not member(user):
         raise HTTPException(403, "Access changed")
@@ -383,7 +418,57 @@ async def lookup(
     t.assessment = assessment
     t.mode = "Hybrid"
     t.revision += 1
-    event(session, t, user, "Lookup", f"Indicator {payload.index + 1}", True)
+    event(session, t, user, "Lookup", "Indicators " + ", ".join(str(i + 1) for i in indices), True)
     await commit(session)
     await session.refresh(t)
     return await detail(session, t, user, request)
+
+
+class DemoProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=60)
+    version: str = Field(min_length=1, max_length=25)
+    reference: str = Field(min_length=1, max_length=80)
+    requires: list[str] = Field(min_length=1, max_length=20)
+    change: str = Field(min_length=1, max_length=80)
+    priority: Literal["P1", "P2", "P3", "P4"]
+    recommendation: str = Field(min_length=1, max_length=250)
+
+
+class Simulation(BaseModel):
+    revision: int
+    enabled: bool
+    profile: DemoProfile | None = None
+
+
+@router.post("/{key}/simulate")
+async def simulate(
+    key: UUID, payload: Simulation, request: Request, session: DatabaseSession, user: CurrentUser
+) -> Record:
+    writable(user)
+    ticket = await get_ticket(session, user, key, payload.revision)
+    if ticket.mode != "Demo":
+        raise HTTPException(403, "Skills can only be simulated on built-in examples.")
+    data = deepcopy(ticket.assessment)
+    data["skill"] = None
+    if payload.enabled:
+        profile = payload.profile or DemoProfile.model_validate(DEMO_SKILL)
+        matched = (
+            profile.reference == ticket.reference
+            and profile.priority == ticket.priority
+            and profile.change in ticket.original
+            and set(profile.requires) <= {r["value"] for r in data["rows"]}
+        )
+        data["skill"] = {**profile.model_dump(), "matched": matched}
+    ticket.assessment = data
+    ticket.revision += 1
+    event(
+        session,
+        ticket,
+        user,
+        "Skill enabled" if payload.enabled else "Skill disabled",
+        snapshot=True,
+    )
+    await commit(session)
+    await session.refresh(ticket)
+    return await detail(session, ticket, user, request)

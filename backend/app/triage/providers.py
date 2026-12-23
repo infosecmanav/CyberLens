@@ -138,6 +138,11 @@ def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Reco
     elif source == "cisa-kev":
         points = 5
         reason = "Known exploited CVE. Verify asset exposure."
+    elif source == "shodan":
+        asn = str(a.get("asn", "")).upper()
+        if asn.startswith("AS") and asn[2:].isdigit() and len(asn) <= 12:
+            row["asn"] = asn
+            reason += f" Network {asn}."
     elif source == "rdap":
         if str(a.get("name")).lower() != value:
             raise ValueError("Mismatched domain")
@@ -162,6 +167,18 @@ def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Reco
                         time=str(item["task"].get("time", ""))[:35],
                     )
                 )
+    if source == "virustotal":
+        # An aggregate may include the same data as individual malware exchanges.
+        group = "abuse.ch / aggregate"
+    if group == "abuse.ch":
+        group = "abuse.ch / aggregate"
+    if (
+        points
+        and source != "cisa-kev"
+        and (datetime.now(UTC) - obs.observed_at.astimezone(UTC)).days > 90
+    ):
+        points = None
+        reason += " Observation older than 90 days. Context only."
     return evidence(source, "SUCCESS", points, reason, group, obs.observed_at.isoformat())
 
 
@@ -241,14 +258,20 @@ class PassiveProviders:
         except Exception:
             return evidence(source, "SOURCE_ERROR", None, "Lookup unavailable", source)
 
-    async def enrich(self, data: Record, index: int) -> Record:
-        row = data["rows"][index]
-        links = [link for link in data["links"] if link.get("row") != index]
+    async def check_row(self, row: Record) -> list[Record]:
+        row.pop("asn", None)
         new_links: list[Record] = []
         row["evidence"] = list(
             await asyncio.gather(
                 *(self.check(row, source, new_links) for source in self.sources(row))
             )
         )
-        data["links"] = links + [dict(link, row=index) for link in new_links]
+        return new_links
+
+    async def enrich(self, data: Record, indices: list[int]) -> Record:
+        links = [link for link in data["links"] if link.get("row") not in indices]
+        results = await asyncio.gather(*(self.check_row(data["rows"][i]) for i in indices))
+        for i, new_links in zip(indices, results, strict=True):
+            links.extend(dict(link, row=i) for link in new_links)
+        data["links"] = links
         return assess(data)

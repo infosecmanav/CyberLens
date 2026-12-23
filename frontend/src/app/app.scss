@@ -31,3 +31,14 @@ main { min-height: 100vh; margin-left: 248px; }
   .search-shell { min-width: 0; width: auto; }
   .search-shell span { display: none; }
 }
+.sidebar { overflow-y:auto; background:#101822; padding:20px 12px; }
+.sidebar::before{display:none}
+.brand-mark{background:#80b8ff;border-radius:5px;box-shadow:none}
+.nav-icon{color:#88add9}
+nav a{color:#a8b9cc;border-radius:4px;min-height:37px;font-size:13px}
+nav a.active{background:#1e3652;border-color:#244363;box-shadow:inset 2px 0 #79b5ff}
+.nav-label{color:#89a0b4;font-size:10px}
+.status-pulse{display:none}
+.topbar{height:55px}
+.content{padding-top:20px}
+@media print{.sidebar,.topbar{display:none} main{margin:0}.content{padding:0}}

@@ -16,7 +16,7 @@ describe('App', () => {
   it('renders the TriageLens brand and navigation', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.brand')?.textContent).toContain('TriageLens');
-    expect(element.querySelectorAll('nav a').length).toBe(11);
+    expect(element.querySelectorAll('nav a').length).toBe(12);
   });
   it('opens the command palette with the keyboard shortcut', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));

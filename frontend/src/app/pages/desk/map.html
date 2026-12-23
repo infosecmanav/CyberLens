@@ -1,0 +1,84 @@
+<div class="controls">
+  @for (
+    option of ['Redirects', 'Destination hosts', 'Repeated indicators', 'Networks'];
+    track option
+  ) {
+    <button [attr.aria-pressed]="mode === option" (click)="mode = option; rebuild()">
+      {{ option }}
+    </button>
+  }
+  <span>{{ note }}</span>
+</div>
+@if (nodes.length) {
+  <div class="viewport">
+    @if (mode === 'Networks') {
+      <p>IPv4 /24 and IPv6 /48 groupings are visual aids. ASN requires provider evidence.</p>
+    }
+    <svg
+      role="group"
+      aria-label="Relationships across tickets"
+      [attr.viewBox]="'0 0 920 ' + height"
+    >
+      <defs>
+        <marker id="arrow" markerWidth="7" markerHeight="7" refX="7" refY="3" orient="auto">
+          <path d="M0 0L7 3L0 6" fill="#6996ca" />
+        </marker>
+      </defs>
+      @for (col of cols; track $index) {
+        <text [attr.x]="cols[2] ? 123 + $index * 337 : 190 + $index * 540" y="23" class="cap">
+          {{ col }}
+        </text>
+      }
+      @for (edge of edges; track $index) {
+        <path
+          [attr.d]="edge.path"
+          [class.lit]="active?.id === edge.source || active?.id === edge.target"
+          class="edge"
+          marker-end="url(#arrow)"
+        >
+          <title>{{ edge.label }}</title>
+        </path>
+      }
+      @for (n of nodes; track n.id) {
+        <g
+          [attr.transform]="'translate(' + n.x + ',' + n.y + ')'"
+          [class.selected]="n === active"
+          role="button"
+          tabindex="0"
+          (click)="active = n"
+          (keydown.enter)="active = n"
+          (keydown.space)="$event.preventDefault(); active = n"
+        >
+          <title>{{ n.label }}</title>
+          <rect x="-111" y="-26" width="222" height="52" rx="4" />
+          <circle
+            cx="-96"
+            cy="-8"
+            r="4"
+            [attr.fill]="n.level === 0 ? '#77afff' : n.tickets.length > 1 ? '#ffad5b' : '#58cebf'"
+          />
+          <text x="4" y="-4">
+            {{ n.kind }} · {{ n.tickets.length }} record{{ n.tickets.length === 1 ? '' : 's' }}
+          </text>
+          <text class="value" y="14">
+            {{ n.label.length > 29 ? n.label.slice(0, 26) + '…' : n.label }}
+          </text>
+        </g>
+      }
+    </svg>
+  </div>
+  @if (active; as n) {
+    <div class="controls">
+      <strong>{{ n.label }}</strong>
+      @for (t of n.tickets; track t.id) {
+        <button (click)="opened.emit(t)">{{ t.title }} →</button>
+      }
+    </div>
+  } @else {
+    <p>
+      Select a node to open the source records. Shared hosting alone cannot identify an attacker.
+    </p>
+  }
+} @else {
+  <p>No {{ mode.toLowerCase() }} in this selection.</p>
+}

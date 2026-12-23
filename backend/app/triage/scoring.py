@@ -81,9 +81,7 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
         summary = (
             "Verify the change record and endpoint before deciding."
             if maintenance
-            else (
-                "Inventory evidence covers each candidate. Confirm the business context."
-            )
+            else ("Inventory evidence covers each candidate. Confirm the business context.")
         )
     else:
         verdict = "Inconclusive"
@@ -113,7 +111,7 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
     return data
 
 
-def analyze(text: str, sample: str | None = None, skill: bool = False) -> dict[str, Any]:
+def analyze(text: str, sample: str | None = None) -> dict[str, Any]:
     data = extract(text)
     data["skill"] = None
     if sample:
@@ -123,11 +121,4 @@ def analyze(text: str, sample: str | None = None, skill: bool = False) -> dict[s
                 [("Demo feed", "NO_RESULT", None, "No intelligence in demo dataset", "fixture")],
             )
             row["evidence"] = [evidence(*fact) for fact in facts]
-        if skill:
-            matched = (
-                sample == DEMO_SKILL["reference"]
-                and DEMO_SKILL["change"] in text
-                and set(DEMO_SKILL["requires"]) <= {r["value"] for r in data["rows"]}
-            )
-            data["skill"] = {**DEMO_SKILL, "matched": matched}
     return assess(data, maintenance=sample == "INC-422")

@@ -1,6 +1,7 @@
 <section class="workspace-page auth-page">
   <header class="workspace-heading"><div><span>ACCESS & POLICY</span><h1>Workspace settings</h1><p>Authenticate for collection and operational changes. Provider credentials remain backend-only.</p></div></header>
   @if (auth.user(); as user) {
+    <a routerLink="/" class="primary-button">Open incident queue →</a>
     <section class="workspace-panel signed-in">
       <div class="identity-mark">{{ user.display_name.slice(0, 2).toUpperCase() }}</div>
       <div><span>ACTIVE SESSION</span><h2>{{ user.display_name }}</h2><p>{{ user.email }} · {{ user.role.toLowerCase() }}</p></div>

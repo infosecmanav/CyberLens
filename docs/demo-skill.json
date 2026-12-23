@@ -1,0 +1,12 @@
+{
+  "name": "Maintenance review",
+  "version": "1.0",
+  "reference": "INC-422",
+  "requires": [
+    "192.0.2.18",
+    "updates.example"
+  ],
+  "change": "CHG-104",
+  "priority": "P4",
+  "recommendation": "Verify the approved maintenance window before disposition."
+}

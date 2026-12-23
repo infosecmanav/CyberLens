@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { Component, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { AuditEvent } from '../../core/operations.models';
@@ -9,7 +10,7 @@ import { EnrichmentAdmin } from './enrichment-admin';
 import { ExportControl } from './export-control';
 import { FeedAdmin } from './feed-admin';
 
-@Component({ selector: 'app-settings', imports: [DatePipe, EnrichmentAdmin, ExportControl, FeedAdmin, TaxiiAdmin], templateUrl: './settings.html', styleUrl: './settings.scss' })
+@Component({ selector: 'app-settings', imports: [RouterLink, DatePipe, EnrichmentAdmin, ExportControl, FeedAdmin, TaxiiAdmin], templateUrl: './settings.html', styleUrl: './settings.scss' })
 export class Settings {
   protected readonly auth = inject(AuthService);
   private readonly operations = inject(OperationsService);

@@ -1,0 +1,420 @@
+:host {
+  display: block;
+  max-width: 1680px;
+  margin: 0 auto;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  --blue: #2265b9;
+}
+:host-context([data-theme='dark']) {
+  --blue: #8ebeff;
+}
+header,
+.row,
+.summary,
+.metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+header {
+  justify-content: space-between;
+  margin: 8px 0 20px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 24px;
+  letter-spacing: -0.45px;
+  line-height: 1.35;
+  margin-top: 5px;
+}
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+p,
+span,
+small {
+  color: var(--muted-strong);
+}
+small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+header small,
+.summary small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+p {
+  margin: 9px 0 14px;
+  line-height: 1.6;
+}
+article,
+.summary,
+.metrics,
+.notice,
+.alert {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  min-width: 0;
+}
+article + article,
+.summary,
+.empty {
+  margin-bottom: 14px;
+}
+article + article {
+  margin-top: 14px;
+}
+button,
+a,
+input,
+textarea,
+select {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  min-height: 33px;
+  padding: 6px 11px;
+  font-size: 13px;
+  max-width: 100%;
+}
+button,
+a {
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button:hover,
+a:hover,
+button[aria-pressed='true'] {
+  background: var(--surface-hover);
+  border-color: var(--blue);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.primary {
+  background: #215fc3;
+  color: white;
+  border-color: #4384e1;
+}
+.primary:hover {
+  background: #2758a3;
+  color: white;
+}
+.link {
+  border: 0;
+  padding: 0;
+  color: var(--blue);
+  background: none;
+  text-align: left;
+  min-height: 24px;
+}
+.line {
+  display: block;
+  text-align: left;
+  width: 100%;
+  margin: 6px 0;
+}
+.link:hover {
+  text-decoration: underline;
+  background: transparent;
+}
+label {
+  display: block;
+  color: var(--muted-strong);
+  margin: 14px 0;
+}
+label > select,
+label > input:not([type='checkbox']),
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+}
+textarea,
+code,
+pre {
+  font:
+    12px/1.65 'IBM Plex Mono',
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+textarea {
+  padding: 12px;
+  resize: vertical;
+}
+.split,
+.review,
+.access {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.split {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+.review {
+  grid-template-columns: minmax(0, 1fr) 290px;
+}
+.access {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.access article {
+  margin: 0;
+}
+.summary,
+.metrics {
+  gap: 0;
+  padding: 0;
+}
+.summary > div,
+.metrics > div {
+  padding: 14px 20px;
+  min-width: 120px;
+}
+.summary > div + div,
+.metrics > div + div {
+  border-left: 1px solid var(--border);
+}
+.metrics > div {
+  flex: 1;
+}
+.summary p {
+  max-width: 580px;
+  margin: 3px 0;
+}
+.summary b,
+.summary strong,
+.metrics strong {
+  display: block;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+strong {
+  font-size: 24px;
+  font-weight: 550;
+}
+.critical {
+  color: var(--danger);
+}
+.high {
+  color: var(--warning);
+}
+.medium {
+  color: var(--blue);
+}
+.low {
+  color: var(--accent-strong);
+}
+.grow {
+  flex: 1 1 225px;
+}
+.tabs {
+  border-bottom: 1px solid var(--border-strong);
+  margin: 16px 0;
+  gap: 0;
+}
+.tabs button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted-strong);
+  padding: 11px 16px;
+  border-bottom: 2px solid transparent;
+}
+.tabs button:hover,
+.tabs button[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--surface);
+}
+.filters {
+  margin-bottom: 14px;
+  gap: 7px;
+}
+.table {
+  padding: 0;
+  overflow: hidden;
+}
+.bar {
+  padding: 11px 15px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 70vh;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+td,
+th {
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+td:nth-child(2) {
+  min-width: 145px;
+  white-space: normal;
+}
+th {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-weight: 550;
+  color: var(--muted-strong);
+  background: var(--surface-raised);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+td {
+  font-variant-numeric: tabular-nums;
+}
+tr:hover td {
+  background: var(--surface-hover);
+  cursor: pointer;
+}
+.wrap {
+  max-width: 420px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+details,
+.fact {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--text-soft);
+}
+summary small {
+  display: inline-block;
+  min-width: 65px;
+}
+summary b {
+  margin: 0 8px;
+}
+.fact {
+  color: var(--text-soft);
+}
+details[open] summary {
+  margin-bottom: 8px;
+}
+.fact small,
+.fact div {
+  margin: 5px 0;
+}
+.notice,
+.alert {
+  display: block;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--info-soft);
+}
+.alert {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.status {
+  border: 1px solid var(--border-strong);
+  padding: 5px 10px;
+  border-radius: 3px;
+}
+.busy {
+  color: var(--blue);
+}
+footer {
+  margin: 16px 0;
+}
+meter {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+@media (max-width: 1080px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary > div,
+  .metrics > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs button {
+    padding: 9px;
+  }
+  .metrics > div {
+    min-width: 95px;
+  }
+  .filters select {
+    flex: 1;
+  }
+  article {
+    padding: 14px;
+  }
+}
+@media print {
+  .tools,
+  button,
+  textarea,
+  select,
+  label {
+    display: none;
+  }
+  .review {
+    display: block;
+  }
+  article,
+  .summary {
+    color: black;
+    border-color: #ccc;
+    break-inside: auto;
+  }
+  .fact,
+  details {
+    break-inside: avoid;
+  }
+}
+
+.stages {
+  margin-bottom: 15px;
+}
+.stages span {
+  border-left: 3px solid var(--blue);
+  background: var(--surface-muted);
+  padding: 8px;
+}
+.scroll {
+  max-height: 82vh;
+}

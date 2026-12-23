@@ -21,8 +21,9 @@ export class App {
   protected readonly commandOpen = signal(false);
   protected readonly query = signal('');
   protected readonly navigation: NavigationItem[] = [
-    { path: '/', label: 'Overview', icon: 'home', description: 'Operational posture and priorities' },
-    { path: '/triage', label: 'Incident triage', icon: 'cases', description: 'Review a ticket or threat report locally' },
+    { path: '/', label: 'Incidents & reports', icon: 'home', description: 'Saved investigations, threat map and ATT&CK' },
+    { path: '/operations', label: 'Overview', icon: 'home', description: 'Operational posture and priorities' },
+    { path: '/triage', label: 'Quick check', icon: 'cases', description: 'Review a ticket or threat report locally' },
     { path: '/investigations', label: 'Investigations', icon: 'investigations', description: 'Plan and review evidence-backed investigations' },
     { path: '/intelligence', label: 'Intelligence', icon: 'intelligence', description: 'Look up and normalize entities' },
     { path: '/sources', label: 'Sources', icon: 'sources', description: 'Provider health, access, and capabilities' },

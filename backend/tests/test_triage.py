@@ -192,3 +192,98 @@ def test_authorized_lookup_uses_fixture_transport(client, auth_headers):
     assert res["links"][0]["end"] == "https://destination.example/login"
     assert any("2015-01-01" in f["reason"] for f in res["assessment"]["rows"][2]["evidence"])
     assert requests and all("permitted.com" != r.url.host for r in requests)
+
+
+def test_reference_index_and_scripts():
+    report = extract("T1021.001 and T1078; t9999\nUser ran PowerShell script")
+    assert [m["code"] for m in report["techniques"]] == ["T1021.001", "T1078", "T1059.001"]
+    assert report["techniques"][0]["basis"] == "Referenced"
+    assert report["attack_version"] == "18.1"
+    assert extract("T1059.101")["techniques"] == []
+
+
+def test_approved_article_paths_only():
+    from fastapi import HTTPException
+
+    from app.triage.articles import publisher
+
+    assert publisher("https://www.rapid7.com/blog/2026/01/report/") == "www.rapid7.com"
+    for url in (
+        "https://127.0.0.1/",
+        "https://www.rapid7.com/blog/../test",
+        "https://www.rapid7.com/blog/test?key=secret",
+        "https://www.rapid7.com@other.com/",
+        "http://www.rapid7.com/blog/read",
+        "https://www.rapid7.com/blog/%2f",
+    ):
+        with pytest.raises(HTTPException):
+            publisher(url)
+
+
+async def test_article_text_has_no_scripts():
+    from app.triage.documents import parse_bytes
+
+    body = (
+        b"<article><script>other.example</script><p>test.example</p>"
+        + b'<img src="img.example"></article>'
+    )
+    assert await parse_bytes(body, "article") == "test.example"
+
+
+def test_skill_simulation_does_not_change_disposition(client, auth_headers):
+    client.headers.update(auth_headers)
+    client.post(BASE + "/demo")
+    ticket = next(
+        t for t in client.get(BASE + "?demo=true").json()["items"] if t["reference"] == "INC-422"
+    )
+    path = BASE + "/" + ticket["id"] + "/simulate"
+    d = client.post(path, json={"revision": 1, "enabled": True}).json()
+    assert d["assessment"]["skill"]["matched"]
+    assert d["decision"] == "Pending" and d["score"] == ticket["score"]
+    assert (
+        client.post(
+            path, json={"revision": 2, "enabled": True, "profile": {"execute": "close"}}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(path, json={"revision": 2, "enabled": False}).json()["assessment"]["skill"]
+        is None
+    )
+    local = client.post(BASE, json={"title": "Manual", "original": d["original"]}).json()
+    assert (
+        client.post(
+            BASE + "/" + local["id"] + "/simulate", json={"revision": 1, "enabled": True}
+        ).status_code
+        == 403
+    )
+
+
+def test_batch_privacy_and_no_partial_leak(client, auth_headers):
+    client.headers.update(auth_headers)
+    settings = client.app.state.settings
+    settings.triage_live_enabled = True
+    calls = []
+
+    def respond(req):
+        calls.append(str(req.url))
+        return httpx.Response(200, text="https://other.example/path\n")
+
+    client.app.state.passive = PassiveProviders(
+        httpx.AsyncClient(transport=httpx.MockTransport(respond), event_hooks={"request": [guard]})
+    )
+    ticket = client.post(
+        BASE,
+        json={
+            "title": "Privacy",
+            "original": "https://sensitive.example/a?id=token 127.0.0.1 https://other.example/path",
+        },
+    ).json()
+    path = BASE + "/" + ticket["id"] + "/lookup"
+    payload = {"revision": 1, "index": 0, "additional": [2], "confirmed": True}
+    assert client.post(path, json=payload).status_code == 403
+    assert not calls
+    res = client.post(path, json={**payload, "additional": [3]}).json()
+    assert res["assessment"]["requested"] == 2
+    assert set(calls) == {"https://openphish.com/feed.txt"}
+    assert res["verdict"] == "Suspicious"

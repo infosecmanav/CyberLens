@@ -1,0 +1,728 @@
+@if (error) {
+  <div role="alert" class="alert">{{ error }}</div>
+}
+@if (notice) {
+  <div class="notice" role="status">{{ notice }}</div>
+}
+@if (busy) {
+  <div role="status" class="busy">Working…</div>
+}
+@if (!auth.signedIn()) {
+  <header>
+    <div>
+      <small>SECURITY OPERATIONS</small>
+      <h1>Incident triage</h1>
+    </div>
+  </header>
+  <section class="access">
+    <article>
+      <h2>Analyst workspace</h2>
+      <p>Investigate a ticket, compare indicators across reports and record an analyst decision.</p>
+      <a class="primary" routerLink="/settings">Sign in or create account →</a>
+      <p>After signing in, load the demo library for 12 sample investigations.</p>
+    </article>
+    <article>
+      <h2>Local quick check</h2>
+      <p>
+        Extract indicators in your browser or try a simulated ticket. No account or API key
+        required.
+      </p>
+      <a routerLink="/triage">Open quick check →</a>
+    </article>
+  </section>
+} @else if (editing) {
+  <button (click)="back()">← Cancel</button>
+  <header>
+    <h1>New investigation</h1>
+    <span>Save to workspace · No automatic lookups</span>
+  </header>
+  <article>
+    <div class="split">
+      <label
+        >Type<select [(ngModel)]="draft.kind">
+          <option>Incident</option>
+          <option value="Report">Threat report</option>
+        </select></label
+      >
+      @if (draft.kind === 'Incident') {
+        <label
+          >Severity<select [(ngModel)]="draft.priority">
+            @for (p of ['P1', 'P2', 'P3', 'P4']; track p) {
+              <option>{{ p }}</option>
+            }
+          </select></label
+        >
+      }
+      <label
+        >Reference<input
+          maxlength="80"
+          placeholder="Ticket ID or publisher"
+          [(ngModel)]="draft.reference"
+      /></label>
+    </div>
+    @if (live && draft.kind === 'Report') {
+      <details>
+        <summary>Import a public research article</summary>
+        <p>
+          Only approved publisher paths are accepted. This sends a request to the publisher and
+          replaces the current source text. No redirects or embedded links are followed.
+        </p>
+        <div class="row">
+          <input
+            class="grow"
+            type="url"
+            aria-label="Public article URL"
+            placeholder="HTTPS publisher article URL"
+            [(ngModel)]="articleUrl"
+          />
+          <button [disabled]="busy || !articleUrl" (click)="importArticle()">
+            Request article
+          </button>
+        </div>
+      </details>
+    }
+    <label
+      >Title<input
+        required
+        maxlength="160"
+        placeholder="Describe this investigation"
+        [(ngModel)]="draft.title"
+    /></label>
+    <div class="row">
+      <h2>Source text</h2>
+      <input #file hidden type="file" accept=".txt,.json,.pdf,.docx" (change)="upload(file)" />
+      <button [disabled]="busy" (click)="file.click()">Import document</button>
+      <span>PDF, DOCX, TXT or JSON · 4 MB maximum · Import replaces the current text</span>
+    </div>
+    <textarea
+      rows="12"
+      aria-label="Source text"
+      [(ngModel)]="draft.original"
+      spellcheck="false"
+      placeholder="Paste an incident, report, indicator or JSON payload"
+    ></textarea>
+    <p>
+      {{ draft.original.length }} / 50,000 characters. Review the text and remove secrets before
+      saving. The server retains the submitted text, including any URLs and credentials it contains.
+    </p>
+    @if (member) {
+      <label class="row"
+        ><input type="checkbox" [(ngModel)]="draft.shared" /> Share this record and its original
+        text with approved workspace members</label
+      >
+    }
+    <button
+      class="primary"
+      [disabled]="
+        busy || !draft.title.trim() || !draft.original.trim() || draft.original.length > 50000
+      "
+      (click)="submit()"
+    >
+      Save and analyze
+    </button>
+  </article>
+} @else if (selected(); as t) {
+  @let a = t.assessment;
+  <div class="row tools">
+    <button (click)="back()">← Back to {{ tab }}</button><span class="grow"></span>
+    <button (click)="exportRecord(t)">Export JSON</button
+    ><button (click)="print()">Print / PDF</button>
+  </div>
+  <header>
+    <div>
+      <small
+        >{{ t.mode === 'Demo' ? 'SIMULATED EVIDENCE' : t.mode.toUpperCase() }} ·
+        {{ t.reference || t.id.slice(0, 8) }} · {{ t.priority }} ·
+        {{ t.shared ? 'Shared' : 'Private' }}</small
+      >
+      <h1>{{ t.title }}</h1>
+    </div>
+    <span class="status">{{ t.decision }}</span>
+  </header>
+  <section class="summary">
+    <div>
+      <small>RISK / 10</small><strong [class]="risk(t.score)">{{ t.score ?? '—' }}</strong>
+    </div>
+    <div class="grow">
+      <h2 [class]="risk(t.score)">{{ t.verdict }}</h2>
+      <p>{{ a.summary }}</p>
+    </div>
+    <div>
+      <small>CONFIDENCE</small><b>{{ a.confidence }}</b>
+    </div>
+    <div>
+      <small>CHECKS COMPLETE</small
+      ><b
+        >{{ a.coverage === null ? '—' : a.coverage + '%' }} · {{ a.completed }}/{{ a.requested }}</b
+      >
+    </div>
+  </section>
+  <div class="row tabs tools">
+    @for (p of panels; track p) {
+      <button [attr.aria-pressed]="panel === p" (click)="panel = p; sourceIndex = -1">
+        {{ p }}
+        @if (p === 'Relationships') {
+          ({{ similar().length }})
+        }
+      </button>
+    }
+  </div>
+  <section class="review">
+    <article>
+      @if (panel === 'Evidence') {
+        <div class="row">
+          <h2>Indicator evidence</h2>
+          <span>{{ a.evaluated }} of {{ a.rows.length }} scored</span>
+        </div>
+        <p>
+          {{ a.version }} · The highest indicator score sets the investigation score. Missing
+          observations stay unscored.
+        </p>
+        @if (t.mode !== 'Demo') {
+          <p>
+            {{
+              live
+                ? 'Open an eligible indicator to review and authorize provider checks.'
+                : 'External enrichment is disabled for this session.'
+            }}
+          </p>
+        }
+        @if (live && t.mode !== 'Demo' && !closed(t)) {
+          <details>
+            <summary>Review a batch of up to five indicators</summary>
+            <p>
+              Only authorize indicators approved for disclosure to the displayed providers. URL
+              checks download the OpenPhish feed and compare on this server.
+            </p>
+            @for (sources of t.plan; track $index; let idx = $index) {
+              @if (sources.length) {
+                <label class="row"
+                  ><input
+                    type="checkbox"
+                    [checked]="selectedIndices.includes(idx)"
+                    [disabled]="
+                      busy || (!selectedIndices.includes(idx) && selectedIndices.length >= 5)
+                    "
+                    (change)="switchRow(idx)"
+                  />
+                  <code>{{ defang(a.rows[idx].value) }}</code> {{ sources.join(' · ') }}</label
+                >
+              }
+            }
+            <button
+              [disabled]="busy || !selectedIndices.length"
+              (click)="
+                change('lookup', {
+                  index: selectedIndices[0],
+                  additional: selectedIndices.slice(1),
+                  confirmed: true,
+                })
+              "
+            >
+              Authorize selected lookups
+            </button>
+          </details>
+        }
+        @for (pair of orderedRows(); track pair.index) {
+          @let r = pair.row;
+          @let i = pair.index;
+          <details [open]="$first || (t.score !== null && r.score === t.score)">
+            <summary>
+              <small>{{ r.type }}</small> <code>{{ defang(r.value) }}</code>
+              <b [class]="risk(r.score)">{{ r.score ?? '—' }}</b>
+            </summary>
+            <p>
+              {{ r.reason }} · {{ r.count }} {{ r.count === 1 ? 'occurrence' : 'occurrences' }} ·
+              Lines {{ r.lines.join(', ') }}
+            </p>
+            @if (r.type === 'DOMAIN') {
+              <p>
+                Registration checks use RDAP for supported domains. Manual reference
+                <a href="https://www.whois.com/whois/" target="_blank" rel="noopener noreferrer"
+                  >Whois.com ↗</a
+                >
+                opens the lookup form without sending the domain.
+              </p>
+            }
+            @if (r.conflict) {
+              <p class="critical">Conflict detected. Validate the underlying sources.</p>
+            }
+            @for (e of r.evidence; track $index) {
+              <div class="fact">
+                <div>
+                  <b>{{ e.source }}</b> · {{ e.status }} · {{ e.group }}
+                </div>
+                <div>
+                  {{ defang(e.reason) }}
+                  <b>{{ e.points === null ? '' : ' · ' + e.points + ' pts' }}</b>
+                </div>
+                <small
+                  >Checked {{ e.checked | date: 'medium' }}
+                  @if (e.observed) {
+                    · Observation {{ e.observed | date: 'medium' }}
+                  }
+                </small>
+              </div>
+            }
+            @if (t.plan[i].length && !closed(t)) {
+              @if (sourceIndex === i) {
+                <p>
+                  {{
+                    r.type === 'URL'
+                      ? 'Download the passive feed and compare locally. The URL stays on this server.'
+                      : 'Share this indicator with the following providers only if approved for external disclosure.'
+                  }}
+                </p>
+                <p>{{ t.plan[i].join(' · ') }}</p>
+                <div class="row">
+                  <button
+                    class="primary"
+                    [disabled]="busy"
+                    (click)="change('lookup', { index: i, confirmed: true })"
+                  >
+                    Authorize lookup</button
+                  ><button (click)="sourceIndex = -1">Cancel</button>
+                </div>
+              } @else {
+                <button (click)="sourceIndex = i">Review lookup</button>
+              }
+            }
+          </details>
+        } @empty {
+          <p>No supported indicators found.</p>
+        }
+      }
+      @if (panel === 'Relationships') {
+        <h2>Redirect observations</h2>
+        @for (l of t.links; track $index) {
+          <div class="fact">
+            <code>{{ defang(l.start) }} → {{ defang(l.end) }}</code
+            ><small>{{ l.origin }} · {{ l.line ? 'Line ' + l.line : l.time }}</small>
+          </div>
+        } @empty {
+          <p>No redirect evidence available.</p>
+        }
+        <p>Historical endpoints can omit intermediate hops. No destination is opened.</p>
+        <h2>Related records</h2>
+        @for (hit of similar(); track hit.ticket.id) {
+          <div class="fact">
+            <button (click)="open(hit.ticket)">
+              {{ hit.ticket.reference }} {{ hit.ticket.title }} →
+            </button>
+            @if (hit.shared) {
+              <b class="high"> Shared destination host</b>
+            }
+            <p>{{ defang(hit.common.join(' · ')) }}</p>
+          </div>
+        } @empty {
+          <p>No shared indicators in loaded records.</p>
+        }
+      }
+      @if (panel === 'ATT&CK') {
+        <h2>ATT&CK {{ a.attack_version }} · Reported activity</h2>
+        <p>Source order only. References and text matches require analyst validation.</p>
+        <div class="row stages">
+          @for (m of t.techniques; track m.code) {
+            <span>{{ m.stage }} · {{ m.code }}</span>
+          }
+        </div>
+        @for (m of t.techniques; track m.code) {
+          <div class="fact">
+            <small>{{ m.stage }} · {{ m.tactic }}</small
+            ><b>{{ m.code }} · {{ m.name }}</b>
+            <div>{{ m.basis }} · Line {{ m.line }} · “{{ defang(m.match) }}”</div>
+          </div>
+        } @empty {
+          <p>No supported technique identified.</p>
+        }
+        <button (click)="exportLayer(t)">Navigator JSON</button>
+      }
+      @if (panel === 'Original') {
+        <h2>Submitted text</h2>
+        <p>Displayed with defanged links. JSON line numbers refer to extracted string values.</p>
+        <pre>{{ defang(t.original) }}</pre>
+      }
+      @if (panel === 'Activity') {
+        <h2>Review history</h2>
+        @for (e of t.history; track e.revision) {
+          <div class="fact">
+            <b>v{{ e.revision }} · {{ e.action }}</b> · {{ e.actor }} ·
+            {{ e.created | date: 'medium' }}
+            <p>{{ e.note }}</p>
+            @if (e.snapshot) {
+              <button (click)="snapshot(e.revision)">View evidence snapshot</button>
+            }
+          </div>
+        }
+        @if (hist) {
+          <pre>{{ snapshotText(hist) }}</pre>
+        }
+      }
+    </article>
+    <aside>
+      <article>
+        <h2>Analyst review</h2>
+        <p>Revision {{ t.revision }} · {{ t.updated | date: 'medium' }}</p>
+        @if (actions().length) {
+          <label
+            >Decision<select aria-label="Decision" [(ngModel)]="action">
+              <option value="">Select action</option>
+              @for (option of actions(); track option) {
+                <option>{{ option }}</option>
+              }
+            </select></label
+          >
+          <label>Reason<textarea rows="3" [(ngModel)]="note" maxlength="600"></textarea></label>
+          <button
+            class="primary"
+            [disabled]="!action || !note.trim() || busy"
+            (click)="change('decision', { action, note })"
+          >
+            Record decision
+          </button>
+          <p>Local review only. No SOAR action will run.</p>
+        } @else {
+          <p>Read-only review.</p>
+        }
+      </article>
+      @if (t.mode === 'Demo') {
+        <article>
+          <h2>Organization skill</h2>
+          <p>Simulation only. The score stays unchanged.</p>
+          @if (a.skill; as skill) {
+            <b>{{ skill.name }} · v{{ skill.version }}</b>
+            <p>{{ skill.matched ? skill.recommendation : 'Profile conditions did not match.' }}</p>
+            <button
+              [disabled]="busy || viewOnly()"
+              (click)="change('simulate', { enabled: false })"
+            >
+              Disable skill
+            </button>
+          } @else {
+            <p>{{ profileName || 'Maintenance review · INC-422' }}</p>
+            <input
+              #profileFile
+              type="file"
+              hidden
+              accept=".json"
+              (change)="importProfile(profileFile)"
+            />
+            <div class="row">
+              <button [disabled]="viewOnly()" (click)="profileFile.click()">Import JSON</button>
+              <button
+                [disabled]="busy || viewOnly()"
+                (click)="change('simulate', { enabled: true, profile })"
+              >
+                Enable skill
+              </button>
+            </div>
+          }
+        </article>
+      }
+      <article>
+        <h2>Related records</h2>
+        <p>{{ similar().length }} shared indicator or destination matches</p>
+        @for (hit of similar().slice(0, 3); track hit.ticket.id) {
+          <button class="line" (click)="open(hit.ticket)">
+            {{ hit.ticket.reference || hit.ticket.title }} →
+          </button>
+        }
+      </article>
+    </aside>
+  </section>
+} @else {
+  <header>
+    <div>
+      <small
+        >{{ demo ? 'SIMULATED DATA' : 'SECURITY OPERATIONS' }} /
+        {{ auth.user()?.display_name }}</small
+      >
+      <h1>Incident triage</h1>
+    </div>
+    <div class="row tools">
+      <button [disabled]="busy" (click)="refresh(!demo)">
+        {{ demo ? 'Workspace records' : 'Demo library' }}
+      </button>
+      @if (!viewOnly()) {
+        <button class="primary" (click)="newTicket()">＋ New investigation</button>
+      }
+    </div>
+  </header>
+  @if (demo) {
+    <div class="notice">
+      Demo environment · All findings are simulated. New submissions go to workspace records.
+    </div>
+  }
+  @if (!tickets().length && !busy) {
+    <article class="empty">
+      <h2>{{ demo ? 'Load the sample library' : 'Your queue is empty' }}</h2>
+      <p>
+        Compare 9 incidents and 3 reports across five verdicts, including conflicting evidence and a
+        shared phishing destination.
+      </p>
+      @if (!viewOnly()) {
+        <button class="primary" (click)="seed()">Load 12 demo records</button>
+      }
+    </article>
+  }
+  <section class="metrics">
+    <div>
+      <small>Open records</small><strong>{{ activity().open }}</strong>
+    </div>
+    <div>
+      <small>Risk ≥ 6</small><strong class="high">{{ activity().elevated }}</strong>
+    </div>
+    <div>
+      <small>Threat reports</small><strong>{{ activity().reports }}</strong>
+    </div>
+    <div>
+      <small>Recurring IOCs</small><strong>{{ recurring().length }}</strong>
+    </div>
+    <div>
+      <small>Reviews complete</small><strong>{{ activity().reviewed }}</strong>
+    </div>
+  </section>
+  <div class="row tabs">
+    @for (p of tabs; track p) {
+      <button [attr.aria-pressed]="tab === p" (click)="tab = p; selectedIOC = null">{{ p }}</button>
+    }
+  </div>
+  <div class="row filters">
+    <input
+      class="grow"
+      type="search"
+      aria-label="Filter investigations"
+      placeholder="Search title, reference, IOC or technique"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <select aria-label="Type" [ngModel]="kind()" (ngModelChange)="kind.set($event)">
+      <option value="">All types</option>
+      <option>Incident</option>
+      <option>Report</option>
+    </select>
+    <select aria-label="Verdict" [ngModel]="verdict()" (ngModelChange)="verdict.set($event)">
+      <option value="">All verdicts</option>
+      @for (v of judgments; track v) {
+        <option>{{ v }}</option>
+      }
+    </select>
+    <select aria-label="State" [ngModel]="state()" (ngModelChange)="state.set($event)">
+      <option value="">All states</option>
+      <option>Open</option>
+      <option>Completed</option>
+    </select>
+    <select aria-label="Severity" [ngModel]="priority()" (ngModelChange)="priority.set($event)">
+      <option value="">Severity</option>
+      @for (p of ['P1', 'P2', 'P3', 'P4']; track p) {
+        <option>{{ p }}</option>
+      }
+    </select>
+    <select aria-label="Time range" [ngModel]="days()" (ngModelChange)="days.set($event)">
+      <option [ngValue]="0">All time</option>
+      @for (d of [1, 7, 30, 90]; track d) {
+        <option [ngValue]="d">{{ d }}d</option>
+      }
+    </select>
+    <button (click)="clear()">Reset</button>
+  </div>
+  @if (more) {
+    <p>
+      Analysis covers {{ tickets().length }} loaded records.
+      <button (click)="refresh(demo, true)">Load next 100</button>
+    </p>
+  }
+  @if (tab === 'Queue') {
+    <article class="table">
+      <div class="row bar">
+        <h2>{{ filtered().length }} records</h2>
+        <span class="grow"></span>
+        <select aria-label="Queue order" [ngModel]="order()" (ngModelChange)="order.set($event)">
+          <option value="Risk">Highest risk</option>
+          <option value="Severity">Highest severity</option>
+          <option value="Updated">Last updated</option>
+          <option value="Created">Newest first</option></select
+        ><button (click)="refresh()">Refresh</button
+        ><button (click)="exportCsv()">Export CSV</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Title</th>
+              <th>Severity</th>
+              <th>Risk</th>
+              <th>Verdict</th>
+              <th>IOCs</th>
+              <th>Decision</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of orderedTickets(); track t.id) {
+              <tr (click)="open(t)">
+                <td>
+                  <button class="link">{{ t.reference || t.id.slice(0, 8) }}</button>
+                </td>
+                <td>
+                  {{ t.title }}<small>{{ t.kind }} · {{ t.mode }}</small>
+                </td>
+                <td>{{ t.priority }}</td>
+                <td>
+                  <b [class]="risk(t.score)">{{ t.score ?? '—' }}</b>
+                </td>
+                <td>
+                  <span [class]="risk(t.score)">{{ t.verdict }}</span>
+                </td>
+                <td>{{ t.indicators.length }}</td>
+                <td>{{ t.decision }}</td>
+                <td>{{ t.updated | date: 'MMM d, HH:mm' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8">No matching records</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  }
+  @if (tab === 'IOC explorer') {
+    <article class="table">
+      <div class="bar">
+        <h2>{{ items().length }} unique indicators</h2>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Indicator</th>
+              <th>Type</th>
+              <th>Peak risk</th>
+              <th>Network context</th>
+              <th>First submitted</th>
+              <th>Last submitted</th>
+              <th>Records</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of items(); track i.value) {
+              <tr (click)="selectedIOC = selectedIOC === i ? null : i">
+                <td>
+                  <button class="link wrap">{{ defang(i.value) }}</button>
+                </td>
+                <td>{{ i.type }}</td>
+                <td [class]="risk(i.score)">{{ i.score ?? '—' }}</td>
+                <td>{{ i.network || '—' }} {{ i.asn }}</td>
+                <td>{{ i.tickets.at(-1)?.created | date: 'mediumDate' }}</td>
+                <td>{{ i.tickets[0].created | date: 'mediumDate' }}</td>
+                <td>{{ i.tickets.length }}</td>
+              </tr>
+              @if (selectedIOC === i) {
+                <tr>
+                  <td colspan="7">
+                    <div class="row">
+                      @for (t of i.tickets; track t.id) {
+                        <button (click)="open(t)">{{ t.title }} →</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="7">No indicators in this selection</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  }
+  @if (tab === 'Threat map') {
+    <article>
+      <h2>Cross-incident relationships</h2>
+      <p>
+        Reported chains are collapsed to their endpoints. Open a source record for individual hops.
+      </p>
+      <app-triage-map [tickets]="filtered()" (opened)="open($event)" />
+    </article>
+  }
+  @if (tab === 'ATT&CK') {
+    <article>
+      <div class="row">
+        <h2>MITRE ATT&CK · Technique references</h2>
+        <span class="grow"></span><button (click)="exportLayer()">Navigator JSON</button>
+      </div>
+      <p>
+        Counts include analyst-unverified references and inferred behavior. They do not measure
+        detection coverage.
+      </p>
+      @for (m of mappings(); track m.code) {
+        <details>
+          <summary>
+            <b>{{ m.code }}</b> {{ m.tactic }} / {{ m.name }} · {{ m.items.length }}
+          </summary>
+          <div class="row">
+            @for (t of m.items; track t.id) {
+              <button (click)="open(t)">{{ t.title }} →</button>
+            }
+          </div>
+        </details>
+      } @empty {
+        <p>No supported techniques identified.</p>
+      }
+    </article>
+  }
+  @if (tab === 'Review metrics') {
+    <section class="access">
+      <article>
+        <h2>Recommended verdicts</h2>
+        @for (v of activity().distribution; track v.label) {
+          <div class="fact">
+            {{ v.label }} · {{ v.items.length
+            }}<meter min="0" [max]="filtered().length || 1" [value]="v.items.length"></meter>
+          </div>
+        }
+      </article>
+      <article>
+        <h2>Analyst decisions</h2>
+        <p>{{ activity().falsePositives }} marked false positive</p>
+        <p>{{ activity().escalated }} escalated</p>
+        <p>{{ activity().reviewed }} completed</p>
+        <p>Counts reflect the latest decision on each selected record. No actions are automatic.</p>
+      </article>
+    </section>
+  }
+  @if (auth.user()?.role === 'ADMIN') {
+    <footer>
+      <button class="link" (click)="usersOpen ? (usersOpen = false) : loadMembers()">
+        Workspace access
+      </button>
+    </footer>
+    @if (usersOpen) {
+      <article>
+        <h2>Account roles and sharing</h2>
+        <p>
+          Membership grants access to all shared triage records. Roles apply across the application.
+        </p>
+        @for (m of members; track m.id) {
+          <div class="row">
+            <span>{{ m.email }}</span
+            ><select aria-label="Role" [(ngModel)]="m.role">
+              <option>ANALYST</option>
+              <option>HUNTER</option>
+              <option>VIEWER</option>
+            </select>
+            <label class="row"><input type="checkbox" [(ngModel)]="m.enabled" />Member</label
+            ><button (click)="grant(m)">Save access</button>
+          </div>
+        } @empty {
+          <p>No other accounts.</p>
+        }
+      </article>
+    }
+  }
+}
