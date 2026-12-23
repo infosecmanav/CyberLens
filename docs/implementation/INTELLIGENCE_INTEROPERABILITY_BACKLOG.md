@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Epic outcome
 
-Allow analysts to import, refine, and exchange indicator intelligence through modular adapters while preserving ThreatLens provenance, authorization, deduplication, and evidence boundaries. GOSINT informs the collection-and-processing workflow and OpenTAXII informs trusted automated exchange. Neither is currently an implemented ThreatLens integration.
+Allow analysts to import, refine, and exchange indicator intelligence through modular adapters while preserving TriageLens provenance, authorization, deduplication, and evidence boundaries. GOSINT informs the collection-and-processing workflow and OpenTAXII informs trusted automated exchange. Neither is currently an implemented TriageLens integration.
 
 ## Delivery status
 
@@ -69,7 +69,7 @@ As an analyst, I can reduce feed noise using visible, reproducible criteria.
 
 ## Slice 4 — trusted TAXII exchange
 
-As an administrator, I can configure an authorized TAXII relationship and control what ThreatLens receives or shares.
+As an administrator, I can configure an authorized TAXII relationship and control what TriageLens receives or shares.
 
 - Discovery and collection selection require authenticated backend access and least-privilege configuration.
 - Collection-level authorization is enforced independently for read and write operations.

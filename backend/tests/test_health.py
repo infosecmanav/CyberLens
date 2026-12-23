@@ -6,8 +6,8 @@ def test_liveness(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "service": "ThreatLens",
-        "version": "2.4.0",
+        "service": "TriageLens",
+        "version": "2.0.0",
         "environment": "test",
         "database": None,
     }

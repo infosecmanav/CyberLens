@@ -2,7 +2,7 @@
 
 Date: 2026-10-26
 
-ThreatLens 2.2 completes the planned provider expansion with bounded read-only connectors and explicit access boundaries.
+TriageLens 2.2 completes the planned provider expansion with bounded read-only connectors and explicit access boundaries.
 
 ## Delivered
 
@@ -20,7 +20,7 @@ ThreatLens 2.2 completes the planned provider expansion with bounded read-only c
 - Feed presence and provider reputation remain observations, not automatic evidence or maliciousness verdicts.
 - Scheduled records are deduplicated by provider, canonical entity, and raw-content hash while retaining their source record.
 - Cross-provider reports remain distinct records even when they resolve to the same canonical entity; this preserves independent provenance and avoids false corroboration.
-- OpenPhish URLs are stored and normalized only. ThreatLens never requests a submitted indicator URL.
+- OpenPhish URLs are stored and normalized only. TriageLens never requests a submitted indicator URL.
 - URLhaus is lookup-only, urlscan is passive-search-only, and VirusTotal submissions are unavailable.
 
 ## Validation

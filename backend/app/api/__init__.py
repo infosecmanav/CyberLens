@@ -1,1 +1,1 @@
-"""ThreatLens HTTP API."""
+"""TriageLens HTTP API."""

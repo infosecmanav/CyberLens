@@ -87,7 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         http_client = httpx.AsyncClient(
             follow_redirects=True,
             timeout=httpx.Timeout(10.0),
-            headers={"User-Agent": f"ThreatLens/{active_settings.app_version}"},
+            headers={"User-Agent": f"TriageLens/{active_settings.app_version}"},
         )
         registry = ConnectorRegistry()
         registry.register(LocalFixtureConnector())

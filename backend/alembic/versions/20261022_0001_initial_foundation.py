@@ -1,4 +1,4 @@
-"""Initial ThreatLens foundation schema.
+"""Initial TriageLens foundation schema.
 
 Revision ID: 20261022_0001
 Revises:

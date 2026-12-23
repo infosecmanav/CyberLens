@@ -1,1 +1,1 @@
-"""ThreatLens backend application."""
+"""TriageLens backend application."""

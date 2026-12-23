@@ -44,5 +44,5 @@ As an analyst, I can configure and inspect filters without leaving the Intellige
 - The warning-free Angular production build passes at 349.89 kB initial raw size; the lazy Intelligence chunk is 48.41 kB.
 - PostgreSQL upgraded to `20261025_0005`; `alembic check` reports no pending operations.
 - The production npm audit reports zero vulnerabilities.
-- Fresh backend and frontend Docker images build successfully. The recreated stack reports ThreatLens 1.4.0 ready with its database available.
+- Fresh backend and frontend Docker images build successfully. The recreated stack reports TriageLens 1.4.0 ready with its database available.
 - Live OpenAPI exposes all five filter fields and the filtered count. An unauthenticated filtered import returns HTTP 401.

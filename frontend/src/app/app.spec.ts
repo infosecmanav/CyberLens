@@ -13,9 +13,9 @@ describe('App', () => {
   });
   afterEach(() => { fixture.destroy(); localStorage.clear(); document.documentElement.removeAttribute('data-theme'); });
   it('creates the application shell', () => expect(fixture.componentInstance).toBeTruthy());
-  it('renders the ThreatLens brand and navigation', () => {
+  it('renders the TriageLens brand and navigation', () => {
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.brand')?.textContent).toContain('ThreatLens');
+    expect(element.querySelector('.brand')?.textContent).toContain('TriageLens');
     expect(element.querySelectorAll('nav a').length).toBe(10);
   });
   it('opens the command palette with the keyboard shortcut', () => {

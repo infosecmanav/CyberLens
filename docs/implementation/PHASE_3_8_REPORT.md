@@ -2,7 +2,7 @@
 
 Date: 2026-10-24
 
-ThreatLens 1.0 completes the post-collection operational baseline.
+TriageLens 1.0 completes the post-collection operational baseline.
 
 ## Delivered
 

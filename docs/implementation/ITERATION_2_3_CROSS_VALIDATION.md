@@ -2,7 +2,7 @@
 
 Date: 2026-10-26
 
-ThreatLens 2.3 strengthens investigation assessment by distinguishing provider count from independent upstream provenance.
+TriageLens 2.3 strengthens investigation assessment by distinguishing provider count from independent upstream provenance.
 
 ## Delivered
 
@@ -30,6 +30,6 @@ Tests cover empty evidence, normalized reference grouping, shared-upstream repet
 - The Angular production build passed at 350.42 kB initial bundle size; the investigations lazy chunk is 23.06 kB.
 - The production dependency audit reported zero vulnerabilities.
 - Docker Compose rendered successfully and all three development services became healthy or ready.
-- Direct and frontend-proxied health checks reported ThreatLens `2.3.0`, and the live OpenAPI document included the reconciliation route.
+- Direct and frontend-proxied health checks reported TriageLens `2.3.0`, and the live OpenAPI document included the reconciliation route.
 - The existing PostgreSQL database reached Alembic revision `20261026_0011` with no schema drift.
 - A clean disposable PostgreSQL database replayed all 11 migrations, reached `20261026_0011`, and reported no schema drift.

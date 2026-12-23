@@ -1,6 +1,8 @@
-# ThreatLens
+# TriageLens
 
-ThreatLens is an evidence-backed cyber-threat intelligence and investigation platform. Version 2.4 aligns provenance-aware cross-validation by analytical dimension across the complete provider and Phase 0–8 operational baseline.
+TriageLens 2.0 is a threat intelligence and incident triage platform in development. Analysts review evidence and decide how to handle each investigation. Response execution is dry-run only.
+
+The implementation reports retain their original iteration numbers. Existing PostgreSQL database and role names remain unchanged so local deployments can reuse their data.
 
 ## What works
 

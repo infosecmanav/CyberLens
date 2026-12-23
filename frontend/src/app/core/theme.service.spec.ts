@@ -24,7 +24,7 @@ describe('ThemeService', () => {
     service.set('dark');
     expect(service.isDark()).toBe(true);
     expect(document.documentElement.dataset['theme']).toBe('dark');
-    expect(document.defaultView?.localStorage.getItem('threatlens-theme')).toBe('dark');
+    expect(document.defaultView?.localStorage.getItem('triagelens-theme')).toBe('dark');
   });
 
   it('toggles back to light mode', () => {

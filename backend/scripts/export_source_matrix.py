@@ -7,7 +7,7 @@ from app.intelligence.catalog import SOURCE_CATALOG
 def render() -> str:
     counts = Counter(source.category.value for source in SOURCE_CATALOG)
     lines = [
-        "# ThreatLens source matrix",
+        "# TriageLens source matrix",
         "",
         "Generated from `backend/app/intelligence/catalog.py`. Inventory means the source "
         "is tracked; it does not mean the source is integrated.",

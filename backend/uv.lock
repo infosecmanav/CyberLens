@@ -1365,8 +1365,8 @@ wheels = [
 ]
 
 [[package]]
-name = "threatlens-api"
-version = "2.4.0"
+name = "triagelens-api"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

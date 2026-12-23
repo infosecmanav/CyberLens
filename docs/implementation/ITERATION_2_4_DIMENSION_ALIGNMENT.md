@@ -2,7 +2,7 @@
 
 Date: 2026-10-27
 
-ThreatLens 2.4 prevents provenance-aware cross-validation from treating evidence about different claims as corroboration or contradiction.
+TriageLens 2.4 prevents provenance-aware cross-validation from treating evidence about different claims as corroboration or contradiction.
 
 ## Delivered
 
@@ -31,6 +31,6 @@ Validation covers conservative observation mapping, same-dimension corroboration
 - The Angular production build passed at 350.42 kB initial bundle size; intelligence and investigation remain lazy chunks at 57.45 kB and 24.87 kB.
 - The production dependency audit reported zero vulnerabilities.
 - Docker Compose rendered and rebuilt successfully, and all three development services became healthy or ready.
-- Direct and frontend-proxied readiness checks reported ThreatLens `2.4.0` with the database ready. The live OpenAPI document exposed evidence dimensions and the reconciliation endpoint.
+- Direct and frontend-proxied readiness checks reported TriageLens `2.4.0` with the database ready. The live OpenAPI document exposed evidence dimensions and the reconciliation endpoint.
 - The live PostgreSQL database reached Alembic revision `20261027_0012` with no schema drift.
 - A disposable PostgreSQL database replayed the first 11 migrations, accepted three pre-2.4 evidence fixtures, and then upgraded to revision `0012`. The backfill classified known exploitation as maliciousness, malware sample context as malware association, and an unknown observation as general context before reporting no schema drift.

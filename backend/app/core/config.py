@@ -13,8 +13,8 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "ThreatLens"
-    app_version: str = "2.4.0"
+    app_name: str = "TriageLens"
+    app_version: str = "2.0.0"
     app_env: Literal["development", "test", "production"] = "development"
     app_secret_key: str = "development-only-change-me"
     api_v1_prefix: str = "/api/v1"

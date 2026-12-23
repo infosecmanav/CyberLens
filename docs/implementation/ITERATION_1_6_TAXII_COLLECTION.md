@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens can collect STIX 2.1 indicators from an administrator-approved TAXII 2.1 relationship without exposing credentials or bypassing the existing import controls. Collection remains read-only. Every page passes through the same normalization, deduplication, quarantine, provenance, and analyst-promotion boundary as a manual STIX import.
+TriageLens can collect STIX 2.1 indicators from an administrator-approved TAXII 2.1 relationship without exposing credentials or bypassing the existing import controls. Collection remains read-only. Every page passes through the same normalization, deduplication, quarantine, provenance, and analyst-promotion boundary as a manual STIX import.
 
 ## Delivered behavior
 

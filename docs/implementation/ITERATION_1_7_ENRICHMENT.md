@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens administrators can schedule bounded enrichment of new canonical entities through explicitly selected connectors. Every result keeps its source attribution and collection-job lineage. Automation produces observations only; analyst promotion remains the sole path to reviewed evidence.
+TriageLens administrators can schedule bounded enrichment of new canonical entities through explicitly selected connectors. Every result keeps its source attribution and collection-job lineage. Automation produces observations only; analyst promotion remains the sole path to reviewed evidence.
 
 ## Delivered behavior
 

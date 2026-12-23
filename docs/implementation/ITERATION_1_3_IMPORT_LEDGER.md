@@ -42,5 +42,5 @@ As an analyst, I can review recent batch status and ordered object outcomes from
 - The Angular production build passes at 349.28 kB initial raw size.
 - PostgreSQL upgraded to `20261025_0004`; `alembic check` reports no pending operations.
 - The production npm audit reports zero vulnerabilities.
-- Fresh backend and frontend Docker images build successfully. The recreated stack reports ThreatLens 1.3.0 ready with its database available.
+- Fresh backend and frontend Docker images build successfully. The recreated stack reports TriageLens 1.3.0 ready with its database available.
 - The frontend proxy exposes readiness and both authenticated history routes. An unauthenticated history request returns HTTP 401.

@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Iteration goal
 
-Deliver the smallest useful interoperability path without weakening ThreatLens provenance or claiming untested TAXII support. Analysts can import a local STIX 2.1 JSON bundle, see exactly which objects were accepted, skipped, rejected, newly persisted, or deduplicated, and immediately use the canonical entities in the existing workspace.
+Deliver the smallest useful interoperability path without weakening TriageLens provenance or claiming untested TAXII support. Analysts can import a local STIX 2.1 JSON bundle, see exactly which objects were accepted, skipped, rejected, newly persisted, or deduplicated, and immediately use the canonical entities in the existing workspace.
 
 ## User story and acceptance criteria
 
@@ -23,7 +23,7 @@ As an analyst, I can import an approved STIX bundle so that partner indicators e
 
 ## Protocol decision
 
-GOSINT is used as a workflow reference for collection, standardization, filtering, and export. OpenTAXII is used as a TAXII 1.x server reference: its maintained documentation states support for TAXII 1.0 and 1.1. ThreatLens 1.2 does not implement a TAXII client or server, and the manual STIX 2.1 import endpoint must not be described as TAXII compatibility.
+GOSINT is used as a workflow reference for collection, standardization, filtering, and export. OpenTAXII is used as a TAXII 1.x server reference: its maintained documentation states support for TAXII 1.0 and 1.1. TriageLens 1.2 does not implement a TAXII client or server, and the manual STIX 2.1 import endpoint must not be described as TAXII compatibility.
 
 ## Verification
 

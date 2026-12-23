@@ -1,4 +1,4 @@
-# ThreatLens architecture
+# TriageLens architecture
 
 ## Runtime shape
 

@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens can collect an approved non-TAXII feed on a controlled schedule and retain a per-record processing ledger. CISA KEV is the first feed-capable provider. NVD CVE API 2.0 adds a separate bounded lookup adapter without overstating live deployment validation.
+TriageLens can collect an approved non-TAXII feed on a controlled schedule and retain a per-record processing ledger. CISA KEV is the first feed-capable provider. NVD CVE API 2.0 adds a separate bounded lookup adapter without overstating live deployment validation.
 
 ## Delivered behavior
 

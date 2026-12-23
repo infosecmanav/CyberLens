@@ -1,4 +1,4 @@
-# ThreatLens data model
+# TriageLens data model
 
 The schema preserves the path from source retrieval to analyst action. An entity is not an observation; an observation is not automatically evidence; evidence does not automatically establish a finding, detection, or attribution.
 

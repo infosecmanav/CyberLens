@@ -17,8 +17,8 @@ RUN --mount=type=secret,id=proxy_ca,required=false \
       pip install --no-cache-dir .; \
     fi
 
-RUN adduser --disabled-password --gecos "" --uid 10001 threatlens
-USER threatlens
+RUN adduser --disabled-password --gecos "" --uid 10001 triagelens
+USER triagelens
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 

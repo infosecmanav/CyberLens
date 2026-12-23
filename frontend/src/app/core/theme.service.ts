@@ -5,7 +5,7 @@ export type Theme = 'light' | 'dark';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly storageKey = 'threatlens-theme';
+  private readonly storageKey = 'triagelens-theme';
   readonly theme = signal<Theme>('light');
   readonly isDark = computed(() => this.theme() === 'dark');
 
@@ -32,7 +32,8 @@ export class ThemeService {
 
   private readStoredTheme(): Theme | null {
     try {
-      const stored = this.document.defaultView?.localStorage.getItem(this.storageKey);
+      const storage = this.document.defaultView?.localStorage;
+      const stored = storage?.getItem(this.storageKey) ?? storage?.getItem('threatlens-theme');
       return stored === 'light' || stored === 'dark' ? stored : null;
     } catch {
       return null;

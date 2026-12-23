@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens can share selected, analyst-reviewed STIX 2.1 Indicators with one explicitly allowlisted TAXII 2.1 collection. Export begins disabled, freezes the payload before review, requires approval from a different administrator, and revalidates destination write access before delivery.
+TriageLens can share selected, analyst-reviewed STIX 2.1 Indicators with one explicitly allowlisted TAXII 2.1 collection. Export begins disabled, freezes the payload before review, requires approval from a different administrator, and revalidates destination write access before delivery.
 
 ## Delivered behavior
 

@@ -2,7 +2,7 @@
 
 Date: 2026-10-26
 
-This plan maps the master implementation specification to reviewable ThreatLens increments. The work is complete through Wave 12. Provider status remains capability-specific: a source can be inventoried, fixture-tested, awaiting a key, publicly feed-capable, restricted, or still under investigation without being presented as live.
+This plan maps the master implementation specification to reviewable TriageLens increments. The work is complete through Wave 12. Provider status remains capability-specific: a source can be inventoried, fixture-tested, awaiting a key, publicly feed-capable, restricted, or still under investigation without being presented as live.
 
 | Wave | Delivered increment | Primary evidence |
 | ---: | --- | --- |

@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens implements the master plan's primary read-only CTI lookup wave behind the existing capability router. Missing credentials remain isolated `NOT_CONFIGURED` outcomes, provider responses retain raw provenance, and the source registry distinguishes fixture verification from successful live authentication.
+TriageLens implements the master plan's primary read-only CTI lookup wave behind the existing capability router. Missing credentials remain isolated `NOT_CONFIGURED` outcomes, provider responses retain raw provenance, and the source registry distinguishes fixture verification from successful live authentication.
 
 ## Delivered connectors
 

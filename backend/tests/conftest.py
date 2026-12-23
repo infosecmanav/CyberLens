@@ -9,7 +9,7 @@ from app.main import create_app
 
 @pytest.fixture
 def client(tmp_path: object) -> Iterator[TestClient]:
-    database_path = tmp_path / "threatlens-test.db"  # type: ignore[operator]
+    database_path = tmp_path / "triagelens-test.db"  # type: ignore[operator]
     settings = Settings(
         app_env="test",
         app_secret_key="test-secret-that-is-long-enough-for-tests",

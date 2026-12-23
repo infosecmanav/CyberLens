@@ -4,7 +4,7 @@ Date: 2026-10-25
 
 ## Outcome
 
-ThreatLens implements the master plan's bounded infrastructure and passive context wave. Every adapter is read-only, advertises only supported entity types, preserves raw provider data and timestamps, and keeps reputation, exposure, registration, certificate, and historical scan context separate from maliciousness or attribution.
+TriageLens implements the master plan's bounded infrastructure and passive context wave. Every adapter is read-only, advertises only supported entity types, preserves raw provider data and timestamps, and keeps reputation, exposure, registration, certificate, and historical scan context separate from maliciousness or attribution.
 
 ## Delivered connectors
 

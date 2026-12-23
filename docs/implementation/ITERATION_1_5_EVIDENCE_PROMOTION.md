@@ -44,5 +44,5 @@ As an analyst, I can complete the review inside the Intelligence workspace.
 - The warning-free Angular production build passes at 350.18 kB initial raw size; the lazy Intelligence chunk is 56.42 kB.
 - PostgreSQL upgraded to `20261025_0006`; `alembic check` reports no pending operations.
 - The production npm audit reports zero vulnerabilities.
-- Fresh backend and frontend Docker images build successfully. The recreated stack reports ThreatLens 1.5.0 ready with its database available.
+- Fresh backend and frontend Docker images build successfully. The recreated stack reports TriageLens 1.5.0 ready with its database available.
 - Live OpenAPI exposes the authenticated promotion endpoint and `has_promotions` history filter. An unauthenticated promotion returns HTTP 401.
