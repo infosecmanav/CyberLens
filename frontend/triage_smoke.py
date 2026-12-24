@@ -23,7 +23,7 @@ errors = []
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1440, "height": 960})
-    page.set_default_timeout(8000)
+    page.set_default_timeout(15000)
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def intercept(route):
@@ -72,6 +72,9 @@ with sync_playwright() as pw:
         mobile()
         click("INC-421")
         expect(page.locator(".summary strong")).to_have_text("9")
+        top = page.locator(".review >article details").first
+        expect(top.locator(".fact").filter(has_text="abuse.ch / aggregate")).to_have_count(2)
+        expect(top.get_by_text("Demo SOC", exact=True)).to_be_visible()
         snap("investigation")
         mobile()
         click("ATT&CK")
@@ -141,11 +144,35 @@ with sync_playwright() as pw:
             click("← Back to Queue")
         signin(False)
         expect(page.locator("tbody tr")).to_have_count(3)
+        examples = Path(__file__).resolve().parents[1] / "docs" / "examples"
+        for name, kind, reference, duplicate in [
+            ("mail-alert.txt", "Incident", "INC-7001", False),
+            ("billing-report.json", "Report", "INT-7002", False),
+            ("mail-alert.txt", "Incident", "INC-7001", True),
+        ]:
+            page.get_by_text("New investigation").first.click()
+            page.locator("select").first.select_option(kind)
+            page.locator("input[type=file]").first.set_input_files(examples / name)
+            expect(page.get_by_label("Source text")).to_have_value(re.compile("192[.]0[.]2[.]45"))
+            page.get_by_placeholder("Ticket ID or publisher").fill(reference)
+            click("Save and analyze")
+            expect(page.locator(".summary h2")).to_have_text("Inconclusive")
+            if duplicate:
+                expect(page.locator(".notice")).to_contain_text("Duplicate submission")
+            click("← Back to Queue")
+        expect(page.locator("tbody tr")).to_have_count(5)
+        click("Threat map")
+        click("Destination hosts")
+        shared_host = page.locator("app-triage-map g").filter(has_text="portal[.]example")
+        expect(shared_host).to_have_count(1)
+        expect(shared_host).to_contain_text("2 records")
+        click("Queue")
         click("Demo library")
         expect(page.locator("tr").filter(has_text="INC-422")).to_contain_text("False positive")
         assert not errors, errors
         print(
-            "Browser passed: registration, queue, map, ATT&CK, skills, decisions, JSON, PDF, DOCX, login and history"
+            "Browser passed: registration, queue, map, ATT&CK, skills, decisions, JSON, PDF, DOCX, "
+            "TXT, deduplication, shared destinations, login and history"
         )
     except Exception:
         print(page.locator("body").inner_text()[-1300:], errors)

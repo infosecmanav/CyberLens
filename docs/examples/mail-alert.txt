@@ -1,0 +1,5 @@
+Training ticket INC-7001 | Severity P3
+An employee reported a phishing email containing a link.
+User clicked hxxps://mail[.]example/path -> hxxps://portal[.]example/a
+Destination IP 192.0.2.45
+Review other alerts for the destination host before deciding how to respond.

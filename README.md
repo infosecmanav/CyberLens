@@ -4,17 +4,22 @@ TriageLens 2.0 is a threat intelligence and incident triage platform in developm
 
 The implementation reports retain their original iteration numbers. Existing PostgreSQL database and role names remain unchanged so local deployments can reuse their data.
 
-## Try incident triage
+## Try TriageLens 2.0
 
-Open **Incident triage** at `/triage`. Select the P3 phishing example or the P4 maintenance example to see simulated evidence, a rule-based recommendation and a suggested risk score. Choose an analyst decision and export JSON to keep the review. The decision has no external effect.
+The [analyst walkthrough](docs/TRIAGE.md) shows how to investigate a ticket and explain a score. The [validation guide](docs/VALIDATION.md) covers the checks, data handling and opt-in provider settings.
 
-Paste text or JSON to extract candidate indicators in the browser. Edits immediately discard the demo evidence and any decision. Custom input stays unscored until verified enrichment is available. The parser examines JSON string values, accepts up to 50,000 characters and does not visit extracted links. Filenames and version strings can resemble indicators. Check the results before sharing them.
+1. Start the app using Docker Compose below. Open **Incidents & reports** at `/`, then sign in or create a local account.
+2. Select **Open incident queue**, then **Load 12 demo records**. If you have workspace records already, select **Demo library** first.
+3. Open **INC-421** for a simulated phishing investigation. Compare **Relationships** with **Threat map**. Open **INC-422** to try the optional skill and record a human decision.
+4. Select **New investigation** to analyze text, JSON, TXT, PDF or DOCX. Try the [sample ticket](docs/examples/mail-alert.txt) and [sample report](docs/examples/billing-report.json). Saving retains the reviewed text on the server. External enrichment is disabled by default.
 
-The review clears on navigation or reload. The export omits the original ticket but can include identifiers, email addresses and URL paths. Use synthetic data for demonstrations.
+![The TriageLens incident queue showing simulated alerts and threat reports](docs/images/queue.png)
+
+**Quick check** at `/triage` is a separate, browser-only scratchpad. It needs no account. The two examples have local simulated verdicts. Navigating away clears the review. The authenticated workspace stores records, evidence snapshots and analyst decisions across sign-ins.
 
 ## What works
 
-- FastAPI, PostgreSQL, Alembic, JWT authentication, Argon2 password hashing, and analyst/admin roles.
+- FastAPI, PostgreSQL, Alembic, JWT authentication, Argon2 password hashing, and triage roles for administrators, analysts, hunters and viewers.
 - A registry of 106 intelligence sources and import methods with explicit implementation and health states.
 - Canonical entity normalization, deduplicated collection, provider records, observations, and evidence.
 - A verified CISA KEV lookup and scheduled-feed connector plus fixture-tested VirusTotal, OTX, ThreatFox, URLhaus, MalwareBazaar, MISP, CVE.org, NVD, OSV, and MITRE ATT&CK adapters.
@@ -46,7 +51,7 @@ CISA KEV, MITRE ATT&CK, Feodo Tracker, and OpenPhish are marked as public-feed s
 ## Run with Docker Compose
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 # Set APP_SECRET_KEY in .env to a long random value.
 docker compose up --build
 ```
@@ -75,7 +80,7 @@ cd frontend
 npm start
 ```
 
-The Angular development server proxies `/api` to FastAPI.
+To use provider credentials locally, put them in the Git-ignored root `.env` and launch the backend with `uv run --env-file ../.env uvicorn app.main:app --reload` while overriding `DATABASE_URL` as above. The Angular development server proxies `/api` to FastAPI.
 
 ## Validate
 

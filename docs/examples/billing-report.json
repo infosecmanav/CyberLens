@@ -1,0 +1,10 @@
+{
+  "headline": "Training bulletin on credential theft",
+  "reference": "INT-7002",
+  "activity": "T1566.002",
+  "observations": [
+    "hxxps://billing[.]example/ -> hxxps://portal[.]example/b",
+    "192.0.2.45"
+  ],
+  "assessment": "The initial URL differs from the mail campaign. Compare the destination and the observed IP."
+}
