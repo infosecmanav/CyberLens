@@ -41,6 +41,22 @@ def test_evidence_groups_do_not_double_count():
     assert assess(data)["verdict"] == "Inconclusive"
 
 
+def test_demo_and_provider_reports_use_the_same_corroboration_rule():
+    for value, sample in (("portal.example", "INC-421"), ("ac" * 32, "INC-424")):
+        data = analyze(value, sample)
+        row = data["rows"][0]
+        assert row["score"] == 9 and row["groups"] == 2
+        row["evidence"] = [f for f in row["evidence"] if f["source"] != "Demo SOC"]
+        assert len(row["evidence"]) == 2
+        assert assess(data)["score"] == 7 and row["groups"] == 1
+        row["evidence"] = [
+            evidence("virustotal", "SUCCESS", 4, "Suspicious", "virustotal"),
+            evidence("Inventory", "SUCCESS", 1, "Approved", "local"),
+        ]
+        assert assess(data)["verdict"] == "Inconclusive"
+        assert row["conflict"]
+
+
 def test_saved_lifecycle(client, auth_headers):
     assert client.get(BASE).status_code == 401
     client.headers.update(auth_headers)

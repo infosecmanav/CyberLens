@@ -7,6 +7,8 @@ from app.triage.extract import extract
 from app.triage.samples import FIXTURES
 
 VERSION = "triage-1.0"
+# Aggregate engines and abuse.ch services may repeat the same upstream report.
+AGGREGATED_SOURCES = {"virustotal", "urlhaus", "threatfox", "malwarebazaar"}
 DEMO_SKILL: dict[str, Any] = {
     "name": "Maintenance review",
     "version": "1.0",
@@ -26,6 +28,8 @@ def evidence(
     group: str,
     observed: str | None = None,
 ) -> dict[str, Any]:
+    if source.casefold() in AGGREGATED_SOURCES:
+        group = "abuse.ch / aggregate"
     return dict(
         source=source,
         status=status,
@@ -48,7 +52,7 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
         signals = [f for f in facts if f["status"] == "SUCCESS" and f["points"] is not None]
         groups = {f["group"] for f in signals if f["points"] >= 5}
         positive = any(f["points"] <= 2 for f in signals)
-        conflict = bool(groups and positive)
+        conflict = positive and any(f["points"] >= 4 for f in signals)
         conflicts |= conflict
         peak = max((f["points"] for f in signals), default=0)
         bonus = 2 if len(groups) > 1 else 0

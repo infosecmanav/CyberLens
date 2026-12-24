@@ -109,9 +109,8 @@ def eligible(row: Record, settings: Settings) -> bool:
 
 def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Record:
     source = result.source_id
-    group = "abuse.ch" if source in {"urlhaus", "threatfox", "malwarebazaar"} else source
     if result.outcome != "SUCCESS" or not result.observations:
-        return evidence(source, result.outcome.value, None, "No scored observation", group)
+        return evidence(source, result.outcome.value, None, "No scored observation", source)
     obs = result.observations[0]
     a = obs.attributes
     value = row["value"]
@@ -167,11 +166,6 @@ def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Reco
                         time=str(item["task"].get("time", ""))[:35],
                     )
                 )
-    if source == "virustotal":
-        # An aggregate may include the same data as individual malware exchanges.
-        group = "abuse.ch / aggregate"
-    if group == "abuse.ch":
-        group = "abuse.ch / aggregate"
     if (
         points
         and source != "cisa-kev"
@@ -179,7 +173,7 @@ def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Reco
     ):
         points = None
         reason += " Observation older than 90 days. Context only."
-    return evidence(source, "SUCCESS", points, reason, group, obs.observed_at.isoformat())
+    return evidence(source, "SUCCESS", points, reason, source, obs.observed_at.isoformat())
 
 
 class PassiveProviders:

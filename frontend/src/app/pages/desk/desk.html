@@ -238,8 +238,15 @@
             @if (r.type === 'DOMAIN') {
               <p>
                 Registration checks use RDAP for supported domains. Manual reference
-                <a href="https://www.whois.com/whois/" target="_blank" rel="noopener noreferrer"
-                  >Whois.com ↗</a
+                <a
+                  href="https://www.whois.com/whois/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Whois.com (opens in a new tab)"
+                  >Whois.com
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M4 12 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.6" />
+                  </svg></a
                 >
                 opens the lookup form without sending the domain.
               </p>

@@ -55,6 +55,7 @@ FIXTURES: dict[str, list[tuple[str, str, int | None, str, str]]] = {
     "portal.example": [
         ("VirusTotal", "SUCCESS", 7, "Eight detections", "engines"),
         ("ThreatFox", "SUCCESS", 7, "Exact malicious domain match", "abuse.ch"),
+        ("Demo SOC", "SUCCESS", 5, "Analyst confirmed a credential capture page", "local review"),
     ],
     "relay.example": [("RDAP", "SUCCESS", None, "Registered 12 years ago", "registry")],
     "account.example": [("RDAP", "SUCCESS", None, "Registered 2 days ago", "registry")],
@@ -73,6 +74,13 @@ FIXTURES: dict[str, list[tuple[str, str, int | None, str, str]]] = {
     HASH: [
         ("MalwareBazaar", "SUCCESS", 7, "Exact hash match", "abuse.ch"),
         ("VirusTotal", "SUCCESS", 7, "Five detections", "engines"),
+        (
+            "Demo SOC",
+            "SUCCESS",
+            5,
+            "Prior incident confirmed the file as malicious",
+            "local review",
+        ),
     ],
     "CVE-2021-44228": [
         ("CISA KEV", "SUCCESS", 5, "Exploitation known, exposure unverified", "kev")
