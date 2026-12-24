@@ -35,6 +35,7 @@ flowchart TD
   J --> K[Passive lookup or local feed comparison]
   K --> L[Assess evidence by source group]
   H --> L
+  V[Analyst checks inventory and activity] --> L
   S[Separate demo library] --> M[Simulated observations]
   M --> L
   L --> N[Score, confidence and check completion]
@@ -76,7 +77,7 @@ Both records remain unscored without supporting evidence, even if the demo uses 
 
 ![Expanded indicator evidence, the analyst review panel and optional simulation](images/investigation.png)
 
-Rule version `triage-1.0` ranks evidence for analyst attention. A score of 9 does not mean a 90% likelihood of compromise.
+Rule version `triage-1.1` ranks evidence for analyst attention. A score of 9 does not mean a 90% likelihood of compromise.
 
 | Signal | Contribution |
 |---|---|
@@ -84,7 +85,7 @@ Rule version `triage-1.0` ranks evidence for analyst attention. A score of 9 doe
 | One to four VirusTotal malicious detections, AbuseIPDB score of at least 75, malicious GreyNoise classification, matching URLhaus host records, local OpenPhish path match or known exploited CVE | 5 |
 | Simulated local SOC confirmation of a domain or file in the demo library | 5 |
 | Suspicious VirusTotal findings without malicious detections | 4 |
-| Verified sample inventory or change record | 1, demonstration only |
+| Verified inventory for a selected indicator, or a simulated change record in the demo | 1 |
 | Registration age, certificate history, network exposure, EPSS and historical redirect context | Context only |
 | Unavailable, failed or empty lookup | No points and no benign inference |
 
@@ -92,9 +93,25 @@ Use the strongest signal for an indicator, then add two points if at least two d
 
 In **INC-421**, VirusTotal and ThreatFox both contribute seven points from the same group. Their combined score remains seven. The separate five-point simulated SOC confirmation earns the two-point bonus, taking the score to nine. The SOC observation exists only in the demo. No internal SOC system is connected.
 
-The highest indicator score sets ticket risk. Scores of eight or above recommend **Malicious**. Four through seven recommend **Suspicious**. A direct positive/negative conflict makes the recommendation **Inconclusive** even when the risk is elevated. Complete positive inventory evidence can support **Likely benign**. The matching synthetic maintenance alert demonstrates **Likely false positive**. Real tickets never receive a benign assessment merely because a provider returned no matches.
+The highest indicator score sets ticket risk. Scores of eight or above recommend **Malicious**. Four through seven recommend **Suspicious**. A direct positive/negative conflict makes the recommendation **Inconclusive** even when the risk is elevated. Complete positive inventory evidence can support **Likely benign**. A verified activity covering the incident can support **Likely false positive**. Real tickets never receive a benign assessment merely because a provider returned no matches.
 
 **Checks complete** divides successful or empty responses by requested checks. A provider returning no match counts as completed. **Scored indicators** separately shows how many candidates have useful scoring evidence. Confidence is ordinal. Missing checks, conflicts or no scored evidence give Low confidence. High requires a score of at least eight, complete checks and a score for every candidate. The other supported cases show Medium.
+
+## Verify a workspace incident
+
+An analyst or administrator can verify local evidence on an open P3 or P4 incident. The incident body is untrusted. A reference to an approved change in the text never counts as proof. This workflow records a human check against trusted records. It has no connection to an inventory or change-management system.
+
+Try this exercise using **New investigation**. The references and dates below are fictitious.
+
+1. Select **Incident** and **P4**. Use reference `INC-7010`, title `Workstation update` and source text `Scheduled patch activity on 192.0.2.18`. Save the incident. Expect **Inconclusive** with no score.
+2. In **Local evidence**, expand **Verify local records**. Enter inventory reference `CMDB-238` and check the address. On a real investigation, select only indicators independently verified in that inventory.
+3. Select **Approved activity explains the alert**. Enter a separate approval reference `CHG-804`. Use 1 January 2026 for all three dates. Set the event to 03:30 UTC, the window start to 03:00 and the end to 04:00. The event must be in the past, inside the approved window and strictly before its end. The maximum window is 31 days.
+4. Record what you verified and confirm the check. Select **Save verification**. The recommendation becomes **Likely false positive**, risk is 1/10 and the decision stays **Pending**. Complete inventory without an activity approval can support **Likely benign**.
+5. Open **Revise verification**, enter the reason for withdrawal and select **Remove verification**. The original verdict returns. Under **Activity** inspect the two snapshots. A replacement verification supersedes the previous selection for this ticket.
+
+![A P4 incident remains pending after the analyst verifies an approved change](images/verification.png)
+
+Partial coverage, a failed lookup, an ATT&CK mapping, a redirect or a CVE prevents a favorable recommendation. A conflicting provider finding keeps the risk visible and the verdict inconclusive. Later lookups retain the analyst evidence. Every update requires the current revision. Closure always requires a separate decision. A low score describes the available signals and cannot establish safety.
 
 ## Investigate repeated infrastructure
 
@@ -102,7 +119,13 @@ The highest indicator score sets ticket risk. Scores of eight or above recommend
 
 **IOC explorer** lists unique candidates, peak risk, first and last submission dates, observed network context and links to source records. Search by address, prefix, ASN, title, reference or technique. Filters apply to the current dataset. Use **Load next 100** before drawing conclusions about a larger queue.
 
-**Redirects** groups adjacent hops reported on the same line. Supported separators include `->`, `→`, `redirected to` and `redirects to`. **Destination hosts** compares hostnames even if paths differ. **Relationships** preserves individual observations and source lines. Historical urlscan results can show submitted and final URLs. Intermediate hops cannot be reconstructed from endpoints alone. Provider results and reported chains do not establish current behavior.
+**Redirects** groups adjacent hops reported on the same line. Supported separators include `->`, `→`, `HTTP 302 ->`, `[307]`, `redirected to` and `redirects to`. JSON fields named `redirect_chain`, `redirectChain` or `redirects` can contain an ordered array of URLs. Each explicit chain counts as one extracted line. Ordinary URL lists never establish a redirect. For example, paste this JSON into a new threat report.
+
+```json
+{"redirect_chain":["hxxps://start[.]example/","hxxps://relay[.]example/r","hxxps://portal[.]example/end"]}
+```
+
+Open **Relationships** for both hops and **Threat map** for the shared endpoint. **Destination hosts** compares hostnames even if paths differ. **Relationships** preserves individual observations and source lines. Historical urlscan results can show submitted and final URLs. Intermediate hops cannot be reconstructed from endpoints alone. Provider results and reported chains do not establish current behavior.
 
 **Networks** groups IPv4 /24 and IPv6 /48 prefixes for visual review. Verify ownership separately. ASNs appear only with provider evidence. Select a node to see its records. The graph shows up to 24 redirect paths or 48 other relationships at a time. Narrow the filters for dense datasets.
 
@@ -110,7 +133,7 @@ The highest indicator score sets ticket risk. Scores of eight or above recommend
 
 ![The incident view showing inferred behavior with matching source text](images/attack.png)
 
-The local Enterprise ATT&CK 18.1 index contains 691 active techniques and sub-techniques. Explicit identifiers are labeled **Referenced**. Eight narrow English-language rules can infer phishing, user execution, credential capture, PowerShell, file transfer, web protocols and encryption behavior. The first supported match per technique is retained. Negation filtering is conservative. Always check the source statement. A shared domain alone never assigns a technique.
+The local Enterprise ATT&CK 18.1 index contains 691 active techniques and sub-techniques. Explicit identifiers are labeled **Referenced**. The [28 English-language rules](../backend/app/triage/extract.py) cover selected behaviors including phishing, execution, persistence, credential access, discovery, lateral movement, collection, exfiltration and impact. Incomplete or ambiguous accounts may have no supported mapping. Technique IDs inside URL paths are ignored. The first supported match per technique is retained. Negation filtering is conservative. Always check the source statement. A shared domain alone never assigns a technique.
 
 Stages follow the order of the source text. Verify the timeline separately. Use **Navigator JSON** to export mappings for a ticket or the filtered queue. The layer counts matching records. Control coverage requires a separate assessment.
 
@@ -127,7 +150,7 @@ The index is derived from [MITRE Enterprise ATT&CK 18.1](https://github.com/mitr
 
 A role controls allowed actions. Membership controls visibility of shared records and eligibility for opt-in provider requests. A private record stays private even from other signed-in users. Sign in again after any role change to refresh the interface. The server rechecks access on each request.
 
-**Activity** retains the actor, revision, action and reason. Submissions, enrichments and skill changes include an assessment snapshot. A stale revision is rejected. Completed reviews require reopening before another decision. **Review metrics** counts current analyst outcomes. Exported JSON omits the original body, but can contain indicator values and notes. CSV exports the filtered queue. **Print / PDF** prints the selected panel. Select Evidence first to include all expanded rows.
+**Activity** retains the actor, revision, action and reason. Submissions, enrichments, local evidence updates and skill changes include an assessment snapshot. A stale revision is rejected. Completed reviews require reopening before another decision. **Review metrics** counts current analyst outcomes. Exported JSON omits the original body, but can contain indicator values and notes. CSV exports the filtered queue. **Print / PDF** prints the selected panel. Select Evidence first to include all expanded rows.
 
 Organization skills start off. The [example JSON file](demo-skill.json) can be imported on a built-in sample. Match conditions require a reference, priority, change string and all listed indicators. The switch records a contextual suggestion for that demo. It cannot override the score, execute instructions or close an incident.
 

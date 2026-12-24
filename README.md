@@ -12,6 +12,7 @@ The [analyst walkthrough](docs/TRIAGE.md) shows how to investigate a ticket and 
 2. Select **Open incident queue**, then **Load 12 demo records**. If you have workspace records already, select **Demo library** first.
 3. Open **INC-421** for a simulated phishing investigation. Compare **Relationships** with **Threat map**. Open **INC-422** to try the optional skill and record a human decision.
 4. Select **New investigation** to analyze text, JSON, TXT, PDF or DOCX. Try the [sample ticket](docs/examples/mail-alert.txt) and [sample report](docs/examples/billing-report.json). Saving retains the reviewed text on the server. External enrichment is disabled by default.
+5. [Verify a workspace P4 incident](docs/TRIAGE.md#verify-a-workspace-incident) with synthetic inventory and change records. Watch the recommendation update while the decision stays pending.
 
 ![The TriageLens incident queue showing simulated alerts and threat reports](docs/images/queue.png)
 
@@ -56,13 +57,15 @@ test -f .env || cp .env.example .env
 docker compose up --build
 ```
 
+The standard setup uses each image's trusted public certificates. If you use a managed HTTPS proxy, see the [optional CA bundle](docs/VALIDATION.md#managed-https-proxies).
+
 Open the Angular app at `http://localhost:4200`, the API at `http://localhost:8000`, and the OpenAPI documentation at `http://localhost:8000/api/docs`. The PostgreSQL credentials in `compose.yaml` are for local development only.
 
 The first registered account becomes the workspace administrator. Later accounts receive the analyst role. Tokens are kept in browser memory and are cleared by refresh or sign-out.
 
 ## Run locally
 
-Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 24+, npm 11+, Docker, and Docker Compose.
+Local development uses Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 24+, npm 11+, Docker and Docker Compose. For PDF, DOCX and article parsing, run the backend in the Linux container or on Linux with `libseccomp2` installed. Other hosts support pasted text, TXT and JSON.
 
 ```bash
 cd backend && uv sync --extra dev --frozen && cd ..
