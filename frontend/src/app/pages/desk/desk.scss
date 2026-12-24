@@ -418,3 +418,11 @@ meter {
 .scroll {
   max-height: 82vh;
 }
+
+.matches {
+  max-height: 200px;
+  overflow: auto;
+}
+.matches label {
+  margin: 7px 0;
+}

@@ -63,6 +63,14 @@ export interface Queue {
   live: boolean;
 }
 export interface Assessment {
+  verification?: {
+    inventory: string;
+    reviewer: string;
+    checked: string;
+    note: string;
+    indices: number[];
+    activity: null | { reference: string; observed: string; start: string; end: string };
+  };
   attack_version?: string;
   version: string;
   timestamp: string;
@@ -186,7 +194,18 @@ export function download(name: string, data: unknown) {
 }
 export function csv(tickets: Ticket[]): string {
   return [
-    ['ID', 'Reference', 'Title', 'Type', 'Mode', 'Verdict', 'Risk', 'Decision', 'Created'],
+    [
+      'ID',
+      'Reference',
+      'Title',
+      'Type',
+      'Mode',
+      'Verdict',
+      'Risk',
+      'Decision',
+      'Created',
+      'Severity',
+    ],
     ...tickets.map((t) => [
       t.id,
       t.reference,
@@ -197,6 +216,7 @@ export function csv(tickets: Ticket[]): string {
       t.score ?? '',
       t.decision,
       t.created,
+      t.priority,
     ]),
   ]
     .map((row) =>

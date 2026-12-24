@@ -245,9 +245,8 @@
                   aria-label="Whois.com (opens in a new tab)"
                   >Whois.com
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M4 12 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.6" />
-                  </svg></a
-                >
+                    <path d="M4 12 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.6" /></svg
+                ></a>
                 opens the lookup form without sending the domain.
               </p>
             }
@@ -392,6 +391,117 @@
           <p>Read-only review.</p>
         }
       </article>
+      @if (a.verification || canVerify(t)) {
+        <article>
+          <h2>Local evidence</h2>
+          @if (a.verification; as v) {
+            <p>
+              Inventory {{ v.inventory }} · {{ v.indices.length }} of {{ a.rows.length }} verified
+            </p>
+            @if (v.activity; as activity) {
+              <p>Approval {{ activity.reference }} · Event {{ activity.observed }}</p>
+              <p>{{ activity.start }} to {{ activity.end }}</p>
+            }
+            <p>{{ v.reviewer }} · {{ v.checked | date: 'medium' }}</p>
+            <p>{{ defang(v.note) }}</p>
+          }
+          @if (canVerify(t)) {
+            <details #verificationBox class="tools">
+              <summary>
+                {{ a.verification ? 'Revise verification' : 'Verify local records' }}
+              </summary>
+              <p>
+                Check trusted records independently. This applies only to this incident. A new check
+                replaces the previous one.
+              </p>
+              <label
+                >Inventory reference
+                <input
+                  [(ngModel)]="context.inventory"
+                  maxlength="80"
+                  placeholder="Asset or inventory ID"
+                />
+              </label>
+              <p>Confirm each match</p>
+              <div class="matches">
+                @for (r of a.rows; track $index; let idx = $index) {
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="context.indices.includes(idx)"
+                      (change)="toggleVerification(idx)"
+                    />
+                    <code>{{ defang(r.value) }}</code>
+                  </label>
+                }
+              </div>
+              <label
+                ><input
+                  type="checkbox"
+                  [(ngModel)]="context.approved"
+                  (change)="context.confirmed = false"
+                />
+                Approved activity explains the alert
+              </label>
+              @if (context.approved) {
+                <label
+                  >Approval reference<input
+                    [(ngModel)]="context.reference"
+                    maxlength="80"
+                    placeholder="Change or exception ID"
+                /></label>
+                <label
+                  >Event time (UTC)<input type="datetime-local" [(ngModel)]="context.observed"
+                /></label>
+                <label
+                  >Window start (UTC)<input type="datetime-local" [(ngModel)]="context.start"
+                /></label>
+                <label
+                  >Window end (UTC)<input type="datetime-local" [(ngModel)]="context.end"
+                /></label>
+              }
+              <label
+                >Verification note<textarea
+                  rows="3"
+                  maxlength="480"
+                  [(ngModel)]="context.note"
+                ></textarea>
+              </label>
+              <label
+                ><input type="checkbox" [(ngModel)]="context.confirmed" /> I checked these records
+                independently of the ticket.</label
+              >
+              @if (error) {
+                <p class="critical">{{ error }}</p>
+              }
+              <div class="row">
+                <button
+                  class="primary"
+                  [disabled]="
+                    busy ||
+                    !context.confirmed ||
+                    context.note.trim().length < 5 ||
+                    !context.indices.length ||
+                    context.inventory.trim().length < 2 ||
+                    (context.approved && context.reference.trim().length < 2)
+                  "
+                  (click)="verify(verificationBox)"
+                >
+                  Save verification
+                </button>
+                @if (a.verification) {
+                  <button
+                    [disabled]="busy || context.note.trim().length < 5"
+                    (click)="verify(verificationBox, true)"
+                  >
+                    Remove verification
+                  </button>
+                }
+              </div>
+            </details>
+          }
+        </article>
+      }
       @if (t.mode === 'Demo') {
         <article>
           <h2>Organization skill</h2>

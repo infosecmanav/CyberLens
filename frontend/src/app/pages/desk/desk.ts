@@ -23,6 +23,17 @@ import {
 } from './models';
 
 const api = '/api/v1/triage';
+const emptyContext = () => ({
+  inventory: '',
+  note: '',
+  reference: '',
+  observed: '',
+  start: '',
+  end: '',
+  indices: [] as number[],
+  approved: false,
+  confirmed: false,
+});
 const blank = () => ({
   kind: 'Incident',
   priority: 'P3',
@@ -60,6 +71,59 @@ export class Desk {
   more = false;
   editing = false;
   draft = blank();
+  context = emptyContext();
+  canVerify(t: Detail) {
+    return (
+      t.mode !== 'Demo' &&
+      t.kind === 'Incident' &&
+      ['P3', 'P4'].includes(t.priority) &&
+      ['ADMIN', 'ANALYST'].includes(this.auth.user()?.role ?? '') &&
+      !closed(t) &&
+      !!t.assessment.rows.length
+    );
+  }
+  toggleVerification(i: number) {
+    const c = this.context;
+    c.indices = c.indices.includes(i) ? c.indices.filter((n) => n !== i) : [...c.indices, i];
+    c.confirmed = false;
+  }
+  async verify(box: HTMLDetailsElement, remove = false) {
+    const c = this.context;
+    this.error = '';
+    let activity = null;
+    if (!remove && c.approved) {
+      const utc = (s: string) => s + 'Z';
+      const eventTime = Date.parse(utc(c.observed));
+      if (
+        !(
+          Date.parse(utc(c.start)) <= eventTime &&
+          eventTime < Date.parse(utc(c.end)) &&
+          eventTime <= Date.now()
+        ) ||
+        Date.parse(utc(c.end)) - Date.parse(utc(c.start)) > 31 * 86400000
+      ) {
+        this.error =
+          'Enter a past event within an approved UTC window of up to 31 days. The end time is exclusive.';
+        return;
+      }
+      if (c.reference.trim().toLowerCase() === c.inventory.trim().toLowerCase()) {
+        this.error = 'Activity approval and inventory must use different records.';
+        return;
+      }
+      activity = {
+        reference: c.reference,
+        observed: utc(c.observed),
+        start: utc(c.start),
+        end: utc(c.end),
+      };
+    }
+    const verification = remove
+      ? null
+      : { inventory: c.inventory, confirmed: c.confirmed, indices: c.indices, activity };
+    await this.change('verification', { note: c.note, verification });
+    if (!this.error) box.open = false;
+    window.scrollTo(0, 0);
+  }
   query = signal('');
   kind = signal('');
   verdict = signal('');
@@ -303,6 +367,7 @@ export class Desk {
     });
   }
   private show(t: Detail) {
+    this.context = emptyContext();
     this.selected.set(t);
     this.selectedIndices = [];
     this.panel = 'Evidence';

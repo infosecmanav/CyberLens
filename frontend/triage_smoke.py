@@ -21,7 +21,7 @@ email = f"review-{secrets.token_hex(6)}@example.com"
 password = secrets.token_urlsafe(24)
 errors = []
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
     page = browser.new_page(viewport={"width": 1440, "height": 960})
     page.set_default_timeout(15000)
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -169,10 +169,41 @@ with sync_playwright() as pw:
         click("Queue")
         click("Demo library")
         expect(page.locator("tr").filter(has_text="INC-422")).to_contain_text("False positive")
+        # A new private incident has no fixture score, even for a familiar value.
+        page.get_by_text("New investigation").first.click()
+        page.get_by_label("Severity").select_option("P4")
+        page.get_by_placeholder("Ticket ID or publisher").fill("INC-7010")
+        page.get_by_placeholder("Describe this investigation").fill("Workstation update")
+        page.get_by_label("Source text").fill("Scheduled patch activity on 192.0.2.18")
+        click("Save and analyze")
+        expect(page.locator(".summary h2")).to_have_text("Inconclusive")
+        click("Verify local records")
+        page.get_by_label("Inventory reference").fill("CMDB-238")
+        page.locator(".matches input").check()
+        page.get_by_label("Approved activity explains the alert").check()
+        page.get_by_label("Approval reference").fill("CHG-804")
+        page.get_by_label("Event time (UTC)").fill("2026-01-01T03:30")
+        page.get_by_label("Window start (UTC)").fill("2026-01-01T03:00")
+        page.get_by_label("Window end (UTC)").fill("2026-01-01T04:00")
+        page.get_by_label("Verification note").fill("Checked the asset and the approved event.")
+        page.get_by_label("I checked these records").check()
+        click("Save verification")
+        expect(page.locator(".summary h2")).to_have_text("Likely false positive")
+        expect(page.locator(".status")).to_have_text("Pending")
+        mobile()
+        snap("verification")
+        if not page.get_by_label("Verification note").is_visible():
+            click("Revise verification")
+        page.get_by_label("Verification note").fill("Approval was withdrawn.")
+        click("Remove verification")
+        expect(page.locator(".summary h2")).to_have_text("Inconclusive")
+        click("Activity")
+        expect(page.locator(".fact").filter(has_text="Context verified")).to_have_count(1)
+        expect(page.locator(".fact").filter(has_text="Context removed")).to_have_count(1)
         assert not errors, errors
         print(
             "Browser passed: registration, queue, map, ATT&CK, skills, decisions, JSON, PDF, DOCX, "
-            "TXT, deduplication, shared destinations, login and history"
+            "TXT, deduplication, shared destinations, verification, login and history"
         )
     except Exception:
         print(page.locator("body").inner_text()[-1300:], errors)
