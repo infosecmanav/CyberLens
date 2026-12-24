@@ -4,6 +4,7 @@ import asyncio
 import ipaddress
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -27,6 +28,7 @@ from app.intelligence.connectors.reputation import AbuseIpDbConnector
 from app.intelligence.connectors.url import OpenPhishConnector, UrlscanConnector
 from app.intelligence.connectors.vulnerability import CisaKevConnector, NvdConnector
 from app.triage.extract import HASHES, split_url
+from app.triage.registries import REGISTRY
 from app.triage.scoring import assess, evidence
 
 HOSTS = {
@@ -42,10 +44,9 @@ HOSTS = {
     "openphish.com",
     "services.nvd.nist.gov",
     "raw.githubusercontent.com",
-    "rdap.verisign.com",
+    *(urlsplit(root).netloc for root in REGISTRY.values()),
     "api.first.org",
 }
-REGISTRY = {"com", "net"}
 Record = dict[str, Any]
 
 
@@ -145,15 +146,23 @@ def summarize(result: ConnectorResult, row: Record, links: list[Record]) -> Reco
     elif source == "rdap":
         if str(a.get("name")).lower() != value:
             raise ValueError("Mismatched domain")
+        reason = f"Registration record for {value}. Creation date unavailable."
         for event in a["events"]:
             if isinstance(event, dict) and event.get("eventAction") == "registration":
                 date = datetime.fromisoformat(event["eventDate"].replace("Z", "+00:00"))
                 age = (datetime.now(UTC) - date).days
-                if age >= 0:
-                    reason = f"Registered {date.date()} ({age} days ago). Context only."
+                if age < 0:
+                    raise ValueError("Future registration date")
+                reason = f"Registered {date.date()} ({age} days ago). Context only."
                 break
     elif source == "urlscan":
         for item in obs.raw_record["results"][:10]:
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get("task"), dict)
+                or not isinstance(item.get("page"), dict)
+            ):
+                continue
             initial = split_url(str(item.get("task", {}).get("url", "")))
             final = split_url(str(item.get("page", {}).get("url", "")))
             if initial and final and initial[0] == value and initial != final:
@@ -224,7 +233,7 @@ class PassiveProviders:
             )
         if source == "rdap":
             registry = RdapConnector(self.client)
-            registry.api_root = "https://rdap.verisign.com/" + value.split(".")[-1] + "/v1"
+            registry.api_root = REGISTRY[value.rsplit(".", 1)[-1]]
             return summarize(await registry.lookup(query), {"value": value}, [])
         response = await self.client.get(
             "https://api.first.org/data/v1/epss", params={"cve": value}
@@ -255,7 +264,8 @@ class PassiveProviders:
     async def check_row(self, row: Record) -> list[Record]:
         row.pop("asn", None)
         new_links: list[Record] = []
-        row["evidence"] = list(
+        local = [e for e in row["evidence"] if e["source"] == "Verified inventory"]
+        row["evidence"] = local + list(
             await asyncio.gather(
                 *(self.check(row, source, new_links) for source in self.sources(row))
             )

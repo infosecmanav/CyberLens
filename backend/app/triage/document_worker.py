@@ -1,10 +1,13 @@
 """One document per child. Only extract text, never render or resolve references."""
 
+import codecs
+import errno
 import io
 import sys
 import zipfile
 from html.parser import HTMLParser
 
+import pypdf.filters  # noqa: F401 - preload the PDF codecs before denying file access
 from defusedxml import ElementTree  # type: ignore[import-untyped]
 from pypdf import PdfReader
 
@@ -72,16 +75,69 @@ def restrict(event: str, args: tuple[object, ...]) -> None:
         raise PermissionError
 
 
-if __name__ == "__main__":
-    if sys.platform.startswith("linux"):
-        import resource
+def confine() -> None:
+    """Install a default-deny syscall filter before reading any user bytes."""
+    import resource
 
-        resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
-        resource.setrlimit(resource.RLIMIT_CPU, (6, 6))
-        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    import pyseccomp as seccomp  # type: ignore[import-untyped]
+
+    for name in (
+        "utf-8-sig",
+        "utf-16",
+        "utf-16-be",
+        "utf-16-le",
+        "cp437",
+        "cp1252",
+        "mac_roman",
+        "unicode_escape",
+        "raw_unicode_escape",
+        "latin1",
+        "gb18030",
+        "big5",
+        "shift_jis",
+        "charmap",
+    ):
+        codecs.lookup(name)
+    resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
+    resource.setrlimit(resource.RLIMIT_CPU, (6, 6))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    policy = seccomp.SyscallFilter(defaction=seccomp.ERRNO(errno.EPERM))
+    for name in (
+        "exit",
+        "exit_group",
+        "close",
+        "brk",
+        "mmap",
+        "munmap",
+        "mremap",
+        "madvise",
+        "mprotect",
+        "futex",
+        "rt_sigaction",
+        "rt_sigprocmask",
+        "rt_sigreturn",
+        "clock_gettime",
+        "getrandom",
+        "getpid",
+        "gettid",
+    ):
+        policy.add_rule(seccomp.ALLOW, name)
+    policy.add_rule(seccomp.ALLOW, "read", seccomp.Arg(0, seccomp.EQ, 0))
+    policy.add_rule(seccomp.ALLOW, "write", seccomp.Arg(0, seccomp.EQ, 1))
+    policy.load()
+
+
+if __name__ == "__main__":
+    suffix = sys.argv[1]
+    if sys.platform == "linux":
+        try:
+            confine()
+        except Exception:
+            sys.exit(78)
+    elif suffix not in {"txt", "json"}:
+        sys.exit(78)
     sys.addaudithook(restrict)
     data = sys.stdin.buffer.read(4_000_001)
-    suffix = sys.argv[1]
     if suffix == "article":
         parser = ArticleText()
         parser.feed(data.decode("utf-8", errors="replace"))

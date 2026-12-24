@@ -78,7 +78,7 @@ def test_saved_lifecycle(client, auth_headers):
     result = client.post(path + "/decision", json=decision).json()
     assert result["revision"] == 2
     assert client.post(path + "/decision", json=decision).status_code == 409
-    assert client.get(path + "/snapshot/1").json()["version"] == "triage-1.0"
+    assert client.get(path + "/snapshot/1").json()["version"] == "triage-1.1"
     assert len(client.get(path).json()["history"]) == 2
     assert client.post(BASE + "/demo").json()["added"] == 12
     assert client.post(BASE + "/demo").json()["added"] == 0

@@ -6,7 +6,7 @@ from typing import Any
 from app.triage.extract import extract
 from app.triage.samples import FIXTURES
 
-VERSION = "triage-1.0"
+VERSION = "triage-1.1"
 # Aggregate engines and abuse.ch services may repeat the same upstream report.
 AGGREGATED_SOURCES = {"virustotal", "urlhaus", "threatfox", "malwarebazaar"}
 DEMO_SKILL: dict[str, Any] = {
@@ -71,6 +71,18 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
             ),
         )
     complete = requested > 0 and completed == requested
+    verification = data.get("verification")
+    # Context is a record of a human check at the incident time. Every candidate must
+    # be covered. A destination or reported behavior needs separate investigation.
+    context_blocked = bool(
+        verification
+        and (
+            len(verification["indices"]) != len(data["rows"])
+            or data["techniques"]
+            or data["links"]
+            or any(row["type"] == "CVE" for row in data["rows"])
+        )
+    )
     if conflicts:
         verdict = "Inconclusive"
         summary = "Conflicting observations. Validate ownership and timing before disposition."
@@ -80,10 +92,17 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
     elif strongest >= 4:
         verdict = "Suspicious"
         summary = "Investigate the flagged indicators and confirm their relevance to the alert."
+    elif context_blocked:
+        verdict = "Inconclusive"
+        summary = (
+            "Inventory alone cannot explain partial coverage, reported techniques, "
+            "redirects or vulnerabilities. Review the original evidence."
+        )
     elif evaluated and evaluated == len(data["rows"]) and complete:
+        maintenance = maintenance or bool(verification and verification.get("activity"))
         verdict = "Likely false positive" if maintenance else "Likely benign"
         summary = (
-            "Verify the change record and endpoint before deciding."
+            "Approved activity covers the event. Confirm the alert conditions before deciding."
             if maintenance
             else ("Inventory evidence covers each candidate. Confirm the business context.")
         )
@@ -101,7 +120,7 @@ def assess(data: dict[str, Any], *, maintenance: bool = False) -> dict[str, Any]
         summary=summary,
         confidence=(
             "Low"
-            if conflicts or not complete or not evaluated
+            if conflicts or context_blocked or not complete or not evaluated
             else "High"
             if strongest >= 8 and evaluated == len(data["rows"])
             else "Medium"

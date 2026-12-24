@@ -22,6 +22,7 @@ from app.triage.documents import parse_document
 from app.triage.providers import eligible
 from app.triage.samples import SAMPLES
 from app.triage.scoring import DEMO_SKILL, analyze
+from app.triage.verification import VerificationRequest, review
 
 router = APIRouter(prefix="/triage", tags=["incident triage"])
 Record = dict[str, Any]
@@ -151,7 +152,15 @@ async def detail(session: AsyncSession, t: Ticket, user: User, request: Request)
                 note=e.note,
                 revision=e.revision,
                 created=e.created_at,
-                snapshot=e.action in {"Submitted", "Lookup", "Skill enabled", "Skill disabled"},
+                snapshot=e.action
+                in {
+                    "Submitted",
+                    "Lookup",
+                    "Skill enabled",
+                    "Skill disabled",
+                    "Context verified",
+                    "Context removed",
+                },
             )
             for e, name in history
         ],
@@ -383,6 +392,33 @@ async def decide(
     ticket.decision = "Pending" if action == "Reopen" else action
     ticket.revision += 1
     event(session, ticket, user, action, payload.note.strip())
+    await commit(session)
+    await session.refresh(ticket)
+    return await detail(session, ticket, user, request)
+
+
+@router.post("/{key}/verification")
+async def verify_context(
+    key: UUID,
+    payload: VerificationRequest,
+    request: Request,
+    session: DatabaseSession,
+    user: CurrentUser,
+) -> Record:
+    if user.role not in {UserRole.ADMIN, UserRole.ANALYST}:
+        raise HTTPException(403, "An analyst must verify local records.")
+    ticket = await get_ticket(session, user, key, payload.revision)
+    if ticket.mode == "Demo" or ticket.kind != "Incident" or ticket.priority not in {"P3", "P4"}:
+        raise HTTPException(403, "Only workspace P3 and P4 incidents support local verification.")
+    if ticket.decision not in {"Pending", "Investigate", "Escalate"}:
+        raise HTTPException(409, "Reopen the review first.")
+    try:
+        ticket.assessment = review(ticket.assessment, payload, user.display_name)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    ticket.revision += 1
+    action = "Context verified" if payload.verification else "Context removed"
+    event(session, ticket, user, action, payload.note, True)
     await commit(session)
     await session.refresh(ticket)
     return await detail(session, ticket, user, request)
