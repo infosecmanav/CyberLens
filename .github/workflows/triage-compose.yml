@@ -1,0 +1,44 @@
+name: TriageLens Compose verification
+
+on:
+  push:
+    branches: [dev-2.0]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'compose.yaml'
+      - 'docs/examples/**'
+      - '.github/workflows/triage-compose.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walkthrough:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: triagecheck
+      TRIAGE_LIVE_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Start a fresh installation with no provider credentials
+        run: |
+          export APP_SECRET_KEY="$(openssl rand -hex 32)"
+          export LOCAL_UID="$(id -u)" LOCAL_GID="$(id -g)"
+          docker compose config --quiet
+          docker compose up --build --detach --wait --wait-timeout 180
+          docker compose exec -T backend alembic check
+      - name: Check proxy and analyst workflow
+        run: |
+          python3 -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install playwright==1.62.0 python-docx==1.2.0 reportlab==4.4.9
+          curl --retry 20 --retry-all-errors --retry-delay 3 --max-time 10 --fail --silent --show-error \
+            http://127.0.0.1:4200/api/v1/health/ready | grep -F '"ready"'
+          "$RUNNER_TEMP/smoke/bin/python" frontend/triage_smoke.py --port 4200
+      - if: failure()
+        run: docker compose logs --tail 30
+      - if: always()
+        run: docker compose down --volumes
