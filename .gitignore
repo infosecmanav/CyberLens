@@ -13,4 +13,4 @@ frontend/dist/
 .angular/
 .DS_Store
 *.log
-
+.local/

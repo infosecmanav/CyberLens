@@ -1,0 +1,18 @@
+# Optional private CA bundle for environments with a managed HTTPS proxy.
+services:
+  backend:
+    build:
+      secrets:
+        - proxy_ca
+    environment:
+      SSL_CERT_FILE: /run/secrets/proxy_ca
+    secrets:
+      - proxy_ca
+  frontend:
+    build:
+      secrets:
+        - proxy_ca
+
+secrets:
+  proxy_ca:
+    file: ${CODEX_PROXY_CERT:-./.local/ca-bundle.pem}
